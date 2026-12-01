@@ -330,6 +330,7 @@
 		<include refid="selectTask_fragment"/>
 		  where assoc_case.ROOT_CASE_ID =#rootCaseId#
 				and operon_task.TASK_STATUS = #taskStatus#				 		
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
 	</select>
 	
 	<select id="findTasksBy_tokenId_taskStatus" resultMap="TaskVoResult">
@@ -351,6 +352,7 @@
 							from operon_case 
 							where operon_case.PARENT_CASE_ID is null
 								and operon_case.CASE_STATUS = 'open')	
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
 	</select>
 
 	<select id="findActivitiesAwaitingRetry" resultMap="TaskVoResult">
@@ -362,6 +364,7 @@
 							from operon_case 
 							where operon_case.PARENT_CASE_ID is null
 								and operon_case.CASE_STATUS = 'open')	
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
 	</select>
 			
 	<select id="findActivitiesForStartup" resultMap="TaskVoResult">
@@ -374,6 +377,7 @@
 							from operon_case 
 							where operon_case.PARENT_CASE_ID is null
 								and operon_case.CASE_STATUS = 'open')	
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
 	</select>
 
 	<select id="findAutoWorkItemsForStartup" resultMap="TaskVoResult">
@@ -387,6 +391,7 @@
 							from operon_case 
 							where operon_case.PARENT_CASE_ID is null
 								and operon_case.CASE_STATUS = 'open')	
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
 	</select>
 
 	<select id="findOverdueTimedWorkItemsForStartup" resultMap="TaskVoResult">
@@ -401,6 +406,7 @@
 							from operon_case 
 							where operon_case.PARENT_CASE_ID is null
 								and operon_case.CASE_STATUS = 'open')	
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
 	</select>
 
 	<select id="findNotOverdueExplicitTimedWorkItemsForStartup" resultMap="TaskVoResult">
@@ -432,6 +438,7 @@
 															from operon_case 
 															where operon_case.PARENT_CASE_ID is null
 															and operon_case.CASE_STATUS = 'open'))	
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
 	</select>
 		
 	<select id="findAllWorkItemsDueToStartByCronExp" resultMap="TaskVoResult">
@@ -453,6 +460,7 @@
 												from operon_case 
 												where operon_case.PARENT_CASE_ID is null
 													and operon_case.CASE_STATUS = 'open') )	
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
 	</select>
 	
 			

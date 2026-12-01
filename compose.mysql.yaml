@@ -1,0 +1,25 @@
+name: operon-mysql
+services:
+  mysql:
+    image: mysql:9.7
+    container_name: operon-mysql
+    environment:
+      MYSQL_DATABASE: tailorit
+      MYSQL_USER: tailorituser
+      MYSQL_PASSWORD: tailorituser   # throwaway local dev/test credential, same as jdbc.properties
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${OPERON_MYSQL_PORT:-23306}:3306"
+    volumes:
+      - operon-mysqldata:/var/lib/mysql
+      - ./operon/src/resources/META-INF/db/mysql/operon-mysql.cnf:/etc/mysql/conf.d/operon-mysql.cnf:ro
+      - ./operon/src/resources/META-INF/db/mysql/operon-mysql-schema.sql:/docker-entrypoint-initdb.d/10-operon-schema.sql:ro
+      - ./operon/src/resources/META-INF/db/mysql/sample-test-data.sql:/docker-entrypoint-initdb.d/20-sample-test-data.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "tailorituser", "-ptailorituser", "--silent"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+volumes:
+  operon-mysqldata:
