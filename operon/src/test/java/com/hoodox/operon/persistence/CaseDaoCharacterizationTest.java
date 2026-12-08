@@ -323,7 +323,7 @@ public class CaseDaoCharacterizationTest {
 	// What is stored and what the value objects read back
 	//=========================================================
 
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(groups = "read", dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
 	public void casesReadBackWithEveryGetter() {
 		assertCase(caseDao.getCaseById(r1.getCaseId()), r1.getCaseId(), r1.getCaseId(), null, "NetA", "NetA", "open", t0 - 3600 * 1000L, 0);
 		assertCase(caseDao.getCaseById(s1.getCaseId()), s1.getCaseId(), r1.getCaseId(), r1.getCaseId(), "SubA", "NetA", "open", -1, 0);
@@ -332,7 +332,7 @@ public class CaseDaoCharacterizationTest {
 		Assert.assertNull(caseDao.getCaseById(Long.valueOf(caseBase + 5000)));
 	}
 
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(groups = "read", dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
 	public void tasksReadBackWithEveryGetter() {
 		Map<Long, TaskVo> byId = new LinkedHashMap<Long, TaskVo>();
 		for (TaskVo[] found : new TaskVo[][] { caseDao.findWorkItemsFromRootCaseId(r1.getCaseId()),
@@ -396,7 +396,7 @@ public class CaseDaoCharacterizationTest {
 		}
 	}
 
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(groups = "read", dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
 	public void tokensReadBackWithEveryGetter() {
 		TokenVo[] free = caseDao.findFreeTokensThatEnabledTask(tasks[1]);
 		Assert.assertEquals(free.length, 1);
@@ -415,7 +415,7 @@ public class CaseDaoCharacterizationTest {
 		Assert.assertEquals(caseDao.findFreeTokensThatEnabledTask(tasks[12])[0].getTokenId(), token1.getTokenId());
 	}
 
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(groups = "read", dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
 	public void enabledTasksOfATokenAreFoundByTheirStatus() {
 		// token 1 enabled work items 1, 2 and 12, all enabled; token 2's work item is in progress; token 3's is enabled
 		Assert.assertEquals(ids(caseDao.findEnabledTasksByTokenId(token1.getTokenId()), true),
@@ -425,7 +425,7 @@ public class CaseDaoCharacterizationTest {
 		Assert.assertEquals(caseDao.findEnabledTasksByTokenId(Long.valueOf(tokenBase + 999)).length, 0);
 	}
 
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(groups = "read", dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
 	public void rowsAreStoredAsWritten() throws Exception {
 		// work item rows: the start-up flag is stored as 1 or 0, NULL dates stay NULL, dates lose the fraction of a second
 		List<Map<String, String>> rows = query("select TASK_ID, START_AT_STARTUP, TRIGGER_TIME is null as NO_TRIGGER, "
@@ -503,7 +503,7 @@ public class CaseDaoCharacterizationTest {
 	// The finders
 	//=========================================================
 
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(groups = "read", dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
 	public void casesAreFoundByParentRootAndNotClosedCount() {
 		Assert.assertEquals(ids(caseDao.findSubCasesByParentId(r1.getCaseId())), Arrays.asList(s1.getCaseId(), s2.getCaseId()));
 		Assert.assertEquals(caseDao.findSubCasesByParentId(r2.getCaseId()).length, 0);
@@ -515,7 +515,7 @@ public class CaseDaoCharacterizationTest {
 		Assert.assertEquals(caseDao.howManyChildrenCaseNotClosed(r2.getCaseId()), Integer.valueOf(0));
 	}
 
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(groups = "read", dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
 	public void workItemsAndActivitiesOfARootCaseComeCaseByCaseThenById() {
 		// enabled work items of root 1: the root's, then subcase 1's, then subcase 2's, each by id
 		Assert.assertEquals(ids(caseDao.findWorkItemsFromRootCaseId(r1.getCaseId())), taskIds(1, 7, 10, 2, 4));
@@ -527,7 +527,7 @@ public class CaseDaoCharacterizationTest {
 	}
 
 	/** the two methods that take a case id put it under a name the statement does not read, so they find nothing */
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(groups = "read", dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
 	public void findersByCaseIdReturnNoRows() {
 		Assert.assertEquals(caseDao.findWorkItemsFromCaseId(r1.getCaseId()).length, 0);
 		Assert.assertEquals(caseDao.findActivitiesFromCaseId(r1.getCaseId()).length, 0);
@@ -536,7 +536,7 @@ public class CaseDaoCharacterizationTest {
 	}
 
 	/** the statement names a column that does not exist: today it fails */
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(groups = "read", dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
 	public void findTokenPlaceRefsFailsOnAnUnknownColumn() {
 		try {
 			caseDao.findTokenPlaceRefVosByCaseId(r1.getCaseId(), "free");
@@ -548,7 +548,7 @@ public class CaseDaoCharacterizationTest {
 		}
 	}
 
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(groups = "read", dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
 	public void startUpFindersReturnTheRowsTheyShould() {
 		Assert.assertEquals(ids(caseDao.findTimeoutActivities()), taskIds(3));
 		Assert.assertEquals(ids(caseDao.findActivitiesAwaitingRetry()), taskIds(13, 5)); // case by case: root 1, then subcase 1
@@ -559,7 +559,7 @@ public class CaseDaoCharacterizationTest {
 		Assert.assertEquals(ids(caseDao.findNotOverdueExplicitTimedWorkItemsForStartup()), taskIds(12));
 	}
 
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(groups = "read", dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
 	public void cronLookupsIgnoreLetterCaseAndTrailingSpacesButNotLeadingOnes() {
 		// work items due to start for timer cron A (task 6): stored text, other letter case, trailing space; not leading space
 		Assert.assertEquals(ids(caseDao.findAllWorkItemsDueToStartByCronExp(CRON_A)), taskIds(6));
@@ -578,7 +578,7 @@ public class CaseDaoCharacterizationTest {
 		Assert.assertEquals(caseDao.findAllCasesDueToExpireByCronExp(CRON_A).length, 0);
 	}
 
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(groups = "read", dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
 	public void openCronTextsAreReturnedOnceEach() {
 		// cron B is the case timer's and work item 10's (once); cron C is work item 7's; cron A's work item is overdue
 		String[] found = caseDao.findAllExistingOpenCaseCronExp();
@@ -590,7 +590,7 @@ public class CaseDaoCharacterizationTest {
 	}
 
 	/** reading the same row twice in one transaction gives a new object from the database each time */
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(groups = "read", dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
 	public void theSameSelectTwiceInOneTransactionGivesANewObject() {
 		inTransaction(new Work() {
 			public void run(TransactionStatus status) {
@@ -613,15 +613,8 @@ public class CaseDaoCharacterizationTest {
 	// Errors, rolled-back work and the methods that change rows
 	//=========================================================
 
-	private static final String[] READ_TESTS = { "casesReadBackWithEveryGetter", "tasksReadBackWithEveryGetter",
-			"tokensReadBackWithEveryGetter", "enabledTasksOfATokenAreFoundByTheirStatus", "rowsAreStoredAsWritten",
-			"casesAreFoundByParentRootAndNotClosedCount", "workItemsAndActivitiesOfARootCaseComeCaseByCaseThenById",
-			"findersByCaseIdReturnNoRows", "findTokenPlaceRefsFailsOnAnUnknownColumn", "startUpFindersReturnTheRowsTheyShould",
-			"cronLookupsIgnoreLetterCaseAndTrailingSpacesButNotLeadingOnes", "openCronTextsAreReturnedOnceEach",
-			"theSameSelectTwiceInOneTransactionGivesANewObject" };
-
 	/** a second case timer whose name differs from the first only in letter case and a trailing space */
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" }, expectedExceptions = DataIntegrityViolationException.class)
+	@Test(dependsOnGroups = "read", expectedExceptions = DataIntegrityViolationException.class)
 	public void caseTimerNameThatDiffersOnlyByCaseAndTrailingSpaceIsADuplicate() {
 		try {
 			inTransaction(new Work() {
@@ -641,7 +634,7 @@ public class CaseDaoCharacterizationTest {
 		}
 	}
 
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" }, expectedExceptions = DataIntegrityViolationException.class)
+	@Test(dependsOnGroups = "read", expectedExceptions = DataIntegrityViolationException.class)
 	public void nullInANotNullColumnIsRefused() {
 		try {
 			inTransaction(new Work() {
@@ -656,7 +649,7 @@ public class CaseDaoCharacterizationTest {
 		}
 	}
 
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" }, expectedExceptions = DataIntegrityViolationException.class)
+	@Test(dependsOnGroups = "read", expectedExceptions = DataIntegrityViolationException.class)
 	public void textThatIsTooLongIsRefused() {
 		try {
 			inTransaction(new Work() {
@@ -673,7 +666,7 @@ public class CaseDaoCharacterizationTest {
 	}
 
 	/** the column is Latin-1: letters of that character set are kept (the euro sign too, as Cp1252 has it), others become ? */
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(dependsOnGroups = "read")
 	public void textOutsideLatin1IsStoredAsAQuestionMark() throws Exception {
 		final EventAuditVo audit = newAudit(r2, null, "new", "open", "open", true, "rü€中", null, null);
 		inTransaction(new Work() {
@@ -686,16 +679,16 @@ public class CaseDaoCharacterizationTest {
 	}
 
 	/** removeCase does nothing */
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(dependsOnGroups = "read")
 	public void removeCaseDoesNothing() throws Exception {
 		caseDao.removeCase(r2.getCaseId());
 		caseDao.removeCase(Long.valueOf(caseBase + 999));
 		Assert.assertNotNull(caseDao.getCaseById(r2.getCaseId()));
-		Assert.assertEquals(count("operon_case"), 4);
+		Assert.assertEquals(count("operon_case where CASE_ID between " + r1.getCaseId() + " and " + r2.getCaseId()), 4);
 	}
 
 	/** a transaction rolled back after taking a case id and a work item id: its rows are gone, the ids are not given back */
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction" })
+	@Test(dependsOnGroups = "read")
 	public void rolledBackTransactionLeavesNoRowsAndIdsAreNotGivenBack() throws Exception {
 		final Long[] ids = new Long[2];
 		inTransaction(new Work() {
@@ -727,12 +720,7 @@ public class CaseDaoCharacterizationTest {
 	}
 
 	/** each of the three updates with the right lock version changes the row; with a stale one it raises and changes nothing */
-	@Test(dependsOnMethods = { "fixtureIsWrittenInOneTransaction", "casesReadBackWithEveryGetter", "tasksReadBackWithEveryGetter",
-			"tokensReadBackWithEveryGetter", "enabledTasksOfATokenAreFoundByTheirStatus", "rowsAreStoredAsWritten",
-			"casesAreFoundByParentRootAndNotClosedCount", "workItemsAndActivitiesOfARootCaseComeCaseByCaseThenById",
-			"findersByCaseIdReturnNoRows", "findTokenPlaceRefsFailsOnAnUnknownColumn", "startUpFindersReturnTheRowsTheyShould",
-			"cronLookupsIgnoreLetterCaseAndTrailingSpacesButNotLeadingOnes", "openCronTextsAreReturnedOnceEach",
-			"theSameSelectTwiceInOneTransactionGivesANewObject" })
+	@Test(dependsOnGroups = "read")
 	public void lockVersionedUpdates() throws Exception {
 		final Date changed = farFuture;
 

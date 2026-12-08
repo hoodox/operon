@@ -13,7 +13,6 @@
 	<properties>
 		<!-- build plugins -->
 		<jaxb-api.version>2.1</jaxb-api.version>
-		<maven-compiler-plugin.version>2.5.1</maven-compiler-plugin.version>	
 	</properties>
 	<dependencies>
 		<dependency>
@@ -23,16 +22,6 @@
 		</dependency>
 	</dependencies>
 	<build>
-		<pluginManagement>
-            <plugins>
-                <!-- Need Java 5, which is the default since v2.3 of the maven-compiler-plugin. -->
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-compiler-plugin</artifactId>
-                    <version>${maven-compiler-plugin.version}</version>
-                </plugin>
-            </plugins>
-        </pluginManagement>	
 		<plugins>
 		<!--  
 			<plugin>

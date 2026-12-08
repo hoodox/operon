@@ -19,15 +19,14 @@
 	<packaging>jar</packaging>
 	<name>hoodox-commons</name>
 	<properties>
-		<testng.version>5.8</testng.version>
-		<h2.version>1.4.200</h2.version>
+		<testng.version>7.12.0</testng.version>
+		<h2.version>2.5.252</h2.version>
 	</properties>
 
 	<dependencies>
 		<dependency>
 			<groupId>org.testng</groupId>
 			<artifactId>testng</artifactId>
-			<classifier>jdk15</classifier>
 			<version>${testng.version}</version>
 			<scope>test</scope>
 		</dependency>
@@ -44,7 +43,6 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
-				<version>${maven-surefire-plugin.version}</version>
 			</plugin>
 		</plugins>
 	</build>
