@@ -1,6 +1,6 @@
 # Plan: Upgrade Operon to OpenJDK 25 and the latest stable libraries, Maven plugins and Maven
 
-**Status:** APPROVED / RE-REVIEW DONE
+**Status:** IN PROGRESS
 **Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
 **Review model:** opus, high
 
@@ -1399,3 +1399,7 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   instruction as 1.8.6; `hoodox-commons`' 28 tests pass on H2 2.5.252; BeanShell 3.0.0 vs 2.1.1 compared. The builder must
   install `openjdk-25-jdk` (step 0, `sudo`). Approval stands for the same outcome; Open questions 4 and 5 go to the user and do
   not block steps 0-6.
+- 2026-12-09 (operon): APPROVED — by the user (approved building #4) after the 2026-12-08 re-plan for MySQL 9.7. Push, pull request and merge are
+  to be confirmed with the user afterwards.
+- 2026-12-09 (operon): IN PROGRESS — dispatched to a builder subagent (sonnet, high) on branch `modernise-operon-4-upgrade`, cut from
+  `master`. The two open questions (BeanShell 3.0.0, database error wording) stay at their defaults: 2.1.1, and accept.
