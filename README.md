@@ -45,8 +45,15 @@ use only). To use another port, set `OPERON_DB_PORT`, for example `OPERON_DB_POR
 The schema loads only on first start, so run `scripts/operon-db.sh reset` after editing a script under
 `operon/src/resources/META-INF/db/postgres/`. `reset` deletes all data in this database.
 
-Once [Plan 3](todos/261125-2112-convert-operon-from-mysql-to-postgres.md) is done, the tests use this database with
-`mvn -B -Pdb-tests verify`.
+Until [Plan 3](todos/261125-2112-convert-operon-from-mysql-to-postgres.md) is done, the database tests still run against the
+MySQL database above, not this one. With JDK 25 (see Building), start it with `scripts/operon-mysql.sh up`, then:
+
+    scripts/operon-mysql.sh reset
+    ./mvnw -B -Pdb-tests -pl operon verify
+
+That run has 7 known failures, the baseline from before the upgrade: the 5 `WorkflowEngineTest` tests (a `ClassCastException`
+from `TransitionType` to `PlaceType` while loading the sample net) and 2 tests that need no database,
+`OpnmlJaxHelperTest.testCleanupWoped_OR_Split_forOperon` and `CaseTypeManagerTest.testLoadCaseTypeManager`. The other tests pass.
 
 ## Release notes
 
@@ -73,6 +80,20 @@ Java, so net files must come from a trusted source.
   `sqlSessionFactory` property;
 - on the four `MySQLMaxValueIncrementer` beans set `useNewConnection` to `false` (Spring 5 and later default to `true`); `false`
   takes ids on the transaction's connection, as before.
+- move your Spring XML off the forms Spring 7 no longer reads: the `<!DOCTYPE beans ...>` DTD (use the `spring-beans` XSD root
+  element instead), the `singleton="true"` attribute (singleton is the default; otherwise `scope=`) and `<ref local="x"/>` (use
+  `<ref bean="x"/>` or the `ref="x"` attribute);
+- replace `org.apache.commons.dbcp.BasicDataSource`, which Operon no longer brings, with another connection pool. Operon's own
+  test wiring uses HikariCP (`com.zaxxer.hikari.HikariDataSource`, which is a dependency of Operon).
 Errors from the database are still Spring `DataAccessException`s of the same types, with the same SQL error code, but their
 message text is MyBatis's instead of iBATIS's; a duplicate key is now `DuplicateKeyException`, a subclass of the
 `DataIntegrityViolationException` it used to be. Operon now needs Java 25, Spring 7 and `jakarta.xml.bind`.
+Also visible to a host:
+- `Operon.getScheduler()` now returns a Quartz 2 `org.quartz.Scheduler` (Quartz 2.5.2) instead of a Quartz 1.8.6 one; code that
+  uses its API or Quartz 1 trigger classes needs the Quartz 2 equivalents.
+- Operon no longer brings log4j or `slf4j-log4j12`. It logs through SLF4J 2 (`slf4j-api` 2.0.20) and ships no logging backend, so
+  your application needs its own SLF4J 2 backend (the tests use Logback).
+- These libraries are no longer dependencies of Operon, so add any you use yourself: commons-lang 2 (Operon now uses
+  commons-lang3), commons-collections, commons-dbcp, commons-pool, commons-beanutils, commons-digester, commons-dbutils, Xerces,
+  `javax.activation` (JAXB now brings `jakarta.activation`), iBATIS and the monolithic Spring 2 `spring` jar (Operon now uses the
+  Spring 7 modules `spring-context`, `spring-jdbc` and others).

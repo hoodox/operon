@@ -118,11 +118,15 @@ public class CaseDaoCharacterizationTest {
 			Statement statement = connection.createStatement();
 			try {
 				statement.execute("SET FOREIGN_KEY_CHECKS = 0");
-				for (String table : new String[] { "operon_event_audit", "operon_token_enabled_task", "operon_token_place_ref",
-						"operon_time_trigger_scheduler", "operon_ttl_scheduler", "operon_token", "operon_task", "operon_case" }) {
-					statement.executeUpdate("delete from " + table);
+				try {
+					for (String table : new String[] { "operon_event_audit", "operon_token_enabled_task", "operon_token_place_ref",
+							"operon_time_trigger_scheduler", "operon_ttl_scheduler", "operon_token", "operon_task", "operon_case" }) {
+						statement.executeUpdate("delete from " + table);
+					}
+				} finally {
+					// the connection goes back to the pool: switch the check on again even when a delete failed
+					statement.execute("SET FOREIGN_KEY_CHECKS = 1");
 				}
-				statement.execute("SET FOREIGN_KEY_CHECKS = 1");
 			} finally {
 				statement.close();
 			}
