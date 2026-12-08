@@ -8,6 +8,10 @@
 			<class
 				name="com.hoodox.operon.wfnet.CaseTypeManagerTest">
 			</class>
+			<class name="com.hoodox.operon.helper.bsf.BsfExpressionEvaluatorCharacterizationTest"/>
+			<class name="com.hoodox.operon.quartz.QuartzSchedulingCharacterizationTest"/>
+			<class name="com.hoodox.operon.helper.jaxb.JaxbRoundTripCharacterizationTest"/>
+			<class name="com.hoodox.operon.helper.jaxb.WopedJaxbMergeHelperTest"/>
 		</classes>
 	</test>
 </suite>

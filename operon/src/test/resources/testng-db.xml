@@ -3,6 +3,9 @@
 	<test name="operon-db">
 		<classes>
 			<class
+				name="com.hoodox.operon.persistence.CaseDaoCharacterizationTest">
+			</class>
+			<class
 				name="com.hoodox.operon.workflow.WorkflowEngineTest">
 			</class>
 		</classes>
