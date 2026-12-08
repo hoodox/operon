@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE beans PUBLIC "-//SPRING//DTD BEAN//EN" "http://www.springframework.org/dtd/spring-beans.dtd">
 
 <!--
   - Application context definition for Repositree's data access layer.
@@ -10,7 +9,9 @@
 	- using a local DataSource with DataSourceTransactionManager. It does not
 	- need any JTA support in the container: It will run as-is in plain Tomcat.
 	-->
-<beans>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-2.5.xsd">
 
 	<!-- Configurer that replaces ${...} placeholders with values from properties files -->
 	<!-- (in this case, mail and JDBC related properties) -->
@@ -30,72 +31,66 @@
 	<!-- The placeholders are resolved from jdbc.properties through -->
 	<!-- the PropertyPlaceholderConfigurer in applicationContext.xml -->
 	<bean id="dataSource" class="org.apache.commons.dbcp.BasicDataSource" destroy-method="close">
-		<property name="driverClassName"><value>${jdbc.driverClassName}</value></property>
-		<property name="url"><value>${jdbc.url}</value></property>
-		<property name="username"><value>${jdbc.username}</value></property>
-		<property name="password"><value>${jdbc.password}</value></property>
+		<property name="driverClassName" value="${jdbc.driverClassName}"/>
+		<property name="url" value="${jdbc.url}"/>
+		<property name="username" value="${jdbc.username}"/>
+		<property name="password" value="${jdbc.password}"/>
 	</bean>
 
 	<!-- Transaction manager for a single JDBC DataSource -->
 	<!-- (see dataAccessContext-jta.xml for an alternative) -->
 	<bean id="transactionManager" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
-		<property name="dataSource"><ref local="dataSource"/></property>
+		<property name="dataSource" ref="dataSource"/>
 	</bean>
 
 	<!-- Operon SqlMap setup for iBATIS Database Layer -->
 	<bean id="operonIbatisSqlMapConfig" class="org.springframework.core.io.ClassPathResource">
-		<constructor-arg>
-        	<value>com/hoodox/operon/persistence/ibatis/sqlmap/sql-map-config.xml</value>
-    	</constructor-arg>
+		<constructor-arg value="com/hoodox/operon/persistence/ibatis/sqlmap/sql-map-config.xml"/>
 	</bean>
 	
 	<bean id="operonSqlMapClient" class="org.springframework.orm.ibatis.SqlMapClientFactoryBean">
-		<property name="configLocation"><ref bean="operonIbatisSqlMapConfig"/></property>
-		<property name="dataSource"><ref local="dataSource"/></property>
+		<property name="configLocation" ref="operonIbatisSqlMapConfig"/>
+		<property name="dataSource" ref="dataSource"/>
 	</bean>
 
 
 	<!-- ========================= DAO DEFINITIONS: IBATIS IMPLEMENTATIONS ========================= -->
 	<bean id="sequenceDaoAware" abstract="true">
-		<property name="dataSource"><ref local="dataSource"/></property>
-		<property name="columnName"><value>id</value></property>
-		<property name="cacheSize"><value>10</value></property>
+		<property name="dataSource" ref="dataSource"/>
+		<property name="columnName" value="id"/>
+		<property name="cacheSize" value="10"/>
 	</bean>
 
 
 	<bean id="caseDao" class="com.hoodox.operon.persistence.ibatis.sqlmapdao.CaseSqlMapDao">
-		<property name="sqlMapClient"><ref local="operonSqlMapClient"/></property>
-		<property name="caseSequenceDao"><ref local="caseSequenceDao"/></property>
-		<property name="taskSequenceDao"><ref local="taskSequenceDao"/></property>
-		<property name="tokenSequenceDao"><ref local="tokenSequenceDao"/></property>
-		<property name="eventAuditSequenceDao"><ref local="eventAuditSequenceDao"/></property>
+		<property name="sqlMapClient" ref="operonSqlMapClient"/>
+		<property name="caseSequenceDao" ref="caseSequenceDao"/>
+		<property name="taskSequenceDao" ref="taskSequenceDao"/>
+		<property name="tokenSequenceDao" ref="tokenSequenceDao"/>
+		<property name="eventAuditSequenceDao" ref="eventAuditSequenceDao"/>
 	</bean>
 
 	<!-- Refers to the combined database here -->
 	<!-- (see dataAccessContext-jta.xml for an alternative) -->
 	<!-- sequences -->
 	<bean id="caseSequenceDao" class="org.springframework.jdbc.support.incrementer.MySQLMaxValueIncrementer" 
-		singleton="true"
 		parent="sequenceDaoAware">
-		<property name="incrementerName"><value>operon_case_sequence</value></property>
+		<property name="incrementerName" value="operon_case_sequence"/>
 	</bean>
 
 	<bean id="taskSequenceDao" class="org.springframework.jdbc.support.incrementer.MySQLMaxValueIncrementer" 
-		singleton="true"
 		parent="sequenceDaoAware">
-		<property name="incrementerName"><value>operon_task_sequence</value></property>
+		<property name="incrementerName" value="operon_task_sequence"/>
 	</bean>
 
 	<bean id="tokenSequenceDao" class="org.springframework.jdbc.support.incrementer.MySQLMaxValueIncrementer" 
-		singleton="true"
 		parent="sequenceDaoAware">
-		<property name="incrementerName"><value>operon_token_sequence</value></property>
+		<property name="incrementerName" value="operon_token_sequence"/>
 	</bean>
 
 	<bean id="eventAuditSequenceDao" class="org.springframework.jdbc.support.incrementer.MySQLMaxValueIncrementer" 
-		singleton="true"
 		parent="sequenceDaoAware">
-		<property name="incrementerName"><value>operon_event_audit_sequence</value></property>
+		<property name="incrementerName" value="operon_event_audit_sequence"/>
 	</bean>
 		
 </beans>
