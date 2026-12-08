@@ -6,7 +6,7 @@
 <xsd:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
 	xmlns:xsd="http://www.w3.org/2001/XMLSchema" attributeFormDefault="unqualified"
 	elementFormDefault="qualified"
-	xmlns:jxb="http://java.sun.com/xml/ns/jaxb" jxb:version="2.0">
+	xmlns:jxb="https://jakarta.ee/xml/ns/jaxb" jxb:version="3.0">
 
 	<xsd:include schemaLocation="../xsd/pnml-common.xsd" />
 	<xsd:include schemaLocation="../xsd/operon-woped-merged.xsd" />

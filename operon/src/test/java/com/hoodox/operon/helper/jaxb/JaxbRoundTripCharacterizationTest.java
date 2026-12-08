@@ -18,7 +18,7 @@ import java.util.TreeSet;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
-import javax.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBContext;
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.testng.Assert;
@@ -86,7 +86,7 @@ public class JaxbRoundTripCharacterizationTest {
 		try {
 			context.createUnmarshaller().unmarshal(new ByteArrayInputStream(read("/META-INF/test.xml")));
 			Assert.fail("expected an exception");
-		} catch (javax.xml.bind.JAXBException expected) {
+		} catch (jakarta.xml.bind.JAXBException expected) {
 			// as today
 		}
 	}
