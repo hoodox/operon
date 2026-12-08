@@ -25,7 +25,7 @@ import static com.hoodox.operon.helper.jaxb.woped.WopedConst.TRANSITION_TRIGGER_
 
 import java.math.BigInteger;
 
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import com.hoodox.operon.actions.NullAction;
 import com.hoodox.operon.jaxb.opnml.NetToolspecificMergeType;
