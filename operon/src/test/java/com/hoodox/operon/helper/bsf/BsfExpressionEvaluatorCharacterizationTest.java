@@ -258,32 +258,33 @@ public class BsfExpressionEvaluatorCharacterizationTest {
 	// The three differences that come with the BeanShell library
 	//=========================================================
 
-	/** D1: == between equal strings. Today (bsh 2.0b1 via BSF 2.3.0): 0. BeanShell 2.1.1 gives 1. */
+	/** D1: == between equal strings. Accepted difference of BeanShell 2.1.1: today (bsh 2.0b1 via BSF 2.3.0) 0, now 1. */
 	@Test
 	public void d1StringEqualsOperator() throws Exception {
-		Assert.assertEquals(eval("status == \"APPROVED\"", "status", "APPROVED"), 0);
+		Assert.assertEquals(eval("status == \"APPROVED\"", "status", "APPROVED"), 1);
 	}
 
 	/**
-	 * D2: a method of a JDK class that is not public. Today (bsh 2.0b1 via BSF 2.3.0): an
-	 * EvaluationException. BeanShell 2.1.1 gives 7.
+	 * D2: a method of a JDK class that is not public. Accepted difference of BeanShell 2.1.1: today (bsh 2.0b1
+	 * via BSF 2.3.0) an EvaluationException, now the call works and gives 7.
 	 */
 	@Test
 	public void d2NonPublicJdkClassMethod() throws Exception {
 		Map<String, Object> m = new HashMap<String, Object>();
 		m.put("k", Integer.valueOf(7));
-		evalFails("Collections.unmodifiableMap(m).get(\"k\")", "m", m);
+		Assert.assertEquals(eval("Collections.unmodifiableMap(m).get(\"k\")", "m", m), 7);
 	}
 
 	/**
-	 * D3: the text of the error. Today (bsh 2.0b1 via BSF 2.3.0) the message starts with the prefix and
-	 * then BeanShell's "BeanShell script error: Parse error". BeanShell 2.1.1 keeps the prefix and
-	 * continues with its own text, which has 'inline evaluation of' and 'Encountered "and"'.
+	 * D3: the text of the error. Accepted difference of BeanShell 2.1.1: today (bsh 2.0b1 via BSF 2.3.0) the message
+	 * is the prefix followed by "BeanShell script error: Parse error ...". Now the prefix is kept and BeanShell 2.1.1's
+	 * own text follows, which has 'inline evaluation of' and 'Encountered "and"'.
 	 */
 	@Test
 	public void d3ErrorMessageText() throws Exception {
 		String message = evalFails("amount > 100 and flag", "amount", Integer.valueOf(150), "flag", Boolean.TRUE);
-		Assert.assertTrue(message.startsWith(
-				"Error in the expression amount > 100 and flag : BeanShell script error: Parse error"), message);
+		Assert.assertTrue(message.startsWith("Error in the expression amount > 100 and flag : "), message);
+		Assert.assertTrue(message.contains("inline evaluation of"), message);
+		Assert.assertTrue(message.contains("Encountered \"and\""), message);
 	}
 }

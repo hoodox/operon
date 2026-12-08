@@ -3,8 +3,8 @@ package com.hoodox.operon.helper.bsf;
 import java.util.Iterator;
 import java.util.Map;
 
-import org.apache.bsf.BSFException;
-import org.apache.bsf.BSFManager;
+import bsh.EvalError;
+import bsh.Interpreter;
 
 import com.hoodox.commons.exceptions.BaseSystemException;
 import com.hoodox.commons.exceptions.ErrorCode;
@@ -14,21 +14,16 @@ import com.hoodox.operon.helper.Const;
 
 public class BsfExpressionEvaluator {
 	
-	private BSFManager bsf;
+	private Interpreter interpreter;
 	
 	@SuppressWarnings("unchecked")
 	private Map attributes;
 
 	@SuppressWarnings("unchecked")
 	public BsfExpressionEvaluator(Map attributes) {
-		if (!BSFManager.isLanguageRegistered("beanshell")) {
-			BSFManager.registerScriptingEngine("beanshell", "bsh.util.BeanShellBSFEngine",null);
-						
-		}
-		
-		bsf = new BSFManager();
+		interpreter = new Interpreter();
 		this.attributes = attributes;
-		_declare(this.attributes, bsf);
+		_declare(this.attributes, interpreter);
 	}
 
 	/**
@@ -43,7 +38,7 @@ public class BsfExpressionEvaluator {
 	 */
 	public int eval(String expression) throws EvaluationException {
 		try {
-			Object result = bsf.eval("beanshell", "Operon", 0, 0, expression);
+			Object result = interpreter.eval(expression);
 			if (result == null) {
 				return 0;
 			} else if (result instanceof Number) {
@@ -59,7 +54,7 @@ public class BsfExpressionEvaluator {
 				throw ex;				
 			}
 			
-		} catch (BSFException e) {
+		} catch (EvalError e) {
 			BaseSystemException ex = new EvaluationException(new ErrorCode(
 					Const.ERROR_CODE_bsf_evaulation_error),
 					"Error in the expression " + expression + " : " + e.getMessage(), e );
@@ -76,18 +71,18 @@ public class BsfExpressionEvaluator {
 	 *            the attributes to be declared as a map (<code>String</code>,
 	 *            <code>Object</code>) of variables names (as used in edge
 	 *            weight expressions) and Java objects. The Java objects should
-	 *            be understandable by the underlying BSF engine being used.
+	 *            be understandable by BeanShell.
 	 * @exception SetAttributeException
 	 *                if the underlying expression evaluation system has
 	 *                problems setting an attribute.
 	 */
 	@SuppressWarnings("unchecked")
-	private static void  _declare(Map attributes, BSFManager bsf) {
+	private static void  _declare(Map attributes, Interpreter interpreter) {
 		if (attributes != null) {
 			Iterator it = attributes.entrySet().iterator();
 			while (it.hasNext()) {
 				Map.Entry attribute = (Map.Entry) it.next();
-				_declare((String) attribute.getKey(), attribute.getValue(), bsf);
+				_declare((String) attribute.getKey(), attribute.getValue(), interpreter);
 			}
 		}
 	}
@@ -100,16 +95,16 @@ public class BsfExpressionEvaluator {
 	 *            the attribute identifier.
 	 * @param value
 	 *            a Java object with the attribute value. This object should be
-	 *            understandable by the underlying BSF engine being used.
+	 *            understandable by BeanShell.
 	 * @exception SetAttributeException
 	 *                if the underlying expression evaluation system has
 	 *                problems setting an attribute.
 	 */
-	private static void _declare(String id, Object value, BSFManager bsf) throws SetAttributeException {
+	private static void _declare(String id, Object value, Interpreter interpreter) throws SetAttributeException {
 		try {
-			bsf.declareBean(id, value, value.getClass());
-			//attributes.put(id, value);
-		} catch (BSFException e) {
+			value.getClass(); // today's call, kept: a null attribute throws NullPointerException, as before
+			interpreter.set(id, value);
+		} catch (EvalError e) {
 			BaseSystemException ex = new EvaluationException(new ErrorCode(
 					Const.ERROR_CODE_bsf_evaulation_error),
 					"Could not set variable " + id + " : " + e.getMessage(), e );
