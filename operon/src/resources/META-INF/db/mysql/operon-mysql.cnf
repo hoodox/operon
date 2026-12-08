@@ -1,0 +1,10 @@
+# Server settings Operon needs on MySQL 9.7 to behave as on the MySQL 5.x it was written for.
+[mysqld]
+# A NULL written to a NOT NULL TIMESTAMP stores the current time (two inserts rely on it).
+explicit_defaults_for_timestamp = OFF
+# 9.7's default without NO_ZERO_DATE and NO_ZERO_IN_DATE (they refuse the schema's implicit TIMESTAMP defaults),
+# plus TIME_TRUNCATE_FRACTIONAL (fractions of a second are dropped, not rounded).
+sql_mode = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION,TIME_TRUNCATE_FRACTIONAL
+# The id generators update MyISAM sequence tables inside InnoDB transactions, which GTID consistency refuses.
+gtid_mode = OFF
+enforce_gtid_consistency = OFF

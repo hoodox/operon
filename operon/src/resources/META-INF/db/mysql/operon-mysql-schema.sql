@@ -9,7 +9,7 @@ CREATE TABLE `config_repository` (
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
 create table if not exists operon_case_sequence (id int not null) 
-type=MYISAM;
+ENGINE=MyISAM;
 insert into operon_case_sequence values(0);
 
 CREATE TABLE `operon_case` (
@@ -43,7 +43,7 @@ CREATE TABLE `operon_ttl_scheduler` (
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='Time To Live Scheduler - This is only used if the OPERON_CASE expiry date is implicitly triggered';
 
 create table if not exists operon_task_sequence (id int not null) 
-type=MYISAM;
+ENGINE=MyISAM;
 insert into operon_task_sequence values(0);
 
 CREATE TABLE `operon_task` (
@@ -67,7 +67,7 @@ CREATE TABLE `operon_task` (
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='This maps to the domain model Workitem. Note: An Acitivity i';
 
 create table if not exists operon_token_sequence (id int not null) 
-type=MYISAM;
+ENGINE=MyISAM;
 insert into operon_token_sequence values(0);
 
 CREATE TABLE `operon_token` (
@@ -104,14 +104,14 @@ CREATE TABLE `operon_token_enabled_task` (
 
 
 create table if not exists operon_event_audit_sequence (id int not null) 
-type=MYISAM;
+ENGINE=MyISAM;
 insert into operon_event_audit_sequence values(0);
 
 CREATE TABLE `operon_event_audit` (
   `EVENT_AUDIT_ID` int(30) NOT NULL COMMENT 'The event audit primary key',
   `CASE_ID` int(30) NOT NULL COMMENT 'FK to associated case',
   `TASK_ID` int(30) default NULL COMMENT 'FK to associated WorkItem. If this is null then this implies that this is a Case event audit. If not null then this implies that this is a WorkItem event audit',
-  `EVENT` varchar(12) NOT NULL COMMENT 'There are two event types Case statuses and WorkItem statuses diagram for events. Case Events: 1. NEW - creating a new case 2. CLOSE - to finish a case 3. M_CANCEL - manually cancels a case 4. EXPIRE - expiring a Case because the time limit has reached 5. ERROR - putting the Case into error due to an Activity (WorkItem in execution) error 6. M_SUSPEND - user manually suspends Case 7. M_RESUME - user resumes a suspended Case WorkItem events: 1. NEW - creating new WorkItem 2. FIRE - token is fired by the WorkItem associated trigger 3. FINISH - to finish an activity (executing Workitem) 4. ERROR - puts the activity into ERROR because an error occurred while processing the activity 5. TIMEOUT - puts the Activity into AWAIT_RETRY status because it has reached it''s execution time limit 7. MAX_RETRY - puts the Activity into suspended state after the maximum retry is reached 8. M_RETRY - user manually puts the Activity to AWAIT_RETRY so that the Activity can be re-executed 9. OR_CANCEL - an implicit OR cancellation. See Transition Types for implicit OR 9. M_UNDO user can manually undo a Manually Triggered Activity. All implicit OR redundant WorkItems associated with undo Activity will also be RE-ENABLED',
+  `EVENT` varchar(12) NOT NULL COMMENT 'There are two event types Case statuses and WorkItem statuses diagram for events. Case Events: 1. NEW - creating a new case 2. CLOSE - to finish a case 3. M_CANCEL - manually cancels a case 4. EXPIRE - expiring a Case because the time limit has reached 5. ERROR - putting the Case into error due to an Activity (WorkItem in execution) error 6. M_SUSPEND - user manually suspends Case 7. M_RESUME - user resumes a suspended Case WorkItem events: 1. NEW - creating new WorkItem 2. FIRE - token is fired by the WorkItem associated trigger 3. FINISH - to finish an activity (executing Workitem) 4. ERROR - puts the activity into ERROR because an error occurred while processing the activity 5. TIMEOUT - puts the Activity into AWAIT_RETRY status because it has reached it''s execution time limit 7. MAX_RETRY - puts the Activity into suspended state after the maximum retry is reached 8. M_RETRY - user manually puts the Activity to AWAIT_RETRY so that the Activity can be re-executed 9. OR_CANCEL - an implicit OR cancellation. ',
   `INITIAL_STATUS` varchar(14) NOT NULL COMMENT 'The initial status',
   `FINAL_STATUS` varchar(14) NOT NULL COMMENT 'The final status',
   `SUCCESS_IND` int(1) NOT NULL COMMENT '0=failure 1=success',
