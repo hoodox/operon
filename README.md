@@ -3,13 +3,16 @@
 See [Operon Design](operon/documents/Operon_TechnicalDesign.pdf)
 
 ## Building
-You need OpenJDK 25 (Ubuntu package `openjdk-25-jdk`); the Maven wrapper downloads Maven 3.10.2. Point `JAVA_HOME` at the JDK
-(on Ubuntu, `export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`). From the repo root:
+You need OpenJDK 25 (Ubuntu package `openjdk-25-jdk`); the Maven wrapper downloads Maven 3.10.2, so nothing else is installed. Point
+`JAVA_HOME` at the JDK (on Ubuntu, `export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`). From the repo root:
 
     ./mvnw -B clean install
 
-The database tests are left out of the normal build. `-Pdb-tests` adds them; they run against the MySQL database below
-(`scripts/operon-mysql.sh up` first).
+The database tests are left out of the normal build. `-Pdb-tests` adds them; they run against the MySQL database below, which
+they empty first, so reset it before a run:
+
+    scripts/operon-mysql.sh reset
+    ./mvnw -B -Pdb-tests -pl operon verify
 
 ## Local database (MySQL in Docker)
 Operon runs on MySQL 9.7 (LTS). You need Docker with Compose v2. From the repo root:

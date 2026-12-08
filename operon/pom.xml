@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>com.hoodox.operon</groupId>
 		<artifactId>operon-parent</artifactId>
-		<version>1.0.1</version>
+		<version>2.0.0</version>
 		<relativePath>../parent-pom</relativePath>			
 	</parent>			
 	<artifactId>operon</artifactId>
@@ -17,7 +17,7 @@
 		<mysql-connector-j.version>26.10.0</mysql-connector-j.version>
 		<opnmlJAXB.version>${project.version}</opnmlJAXB.version>
 		<quartz.version>2.5.2</quartz.version>					
-		<hoodox-commons.version>1.0.2</hoodox-commons.version>
+		<hoodox-commons.version>2.0.0</hoodox-commons.version>
 		<slf4j.version>2.0.20</slf4j.version>
 		<logback.version>1.6.8</logback.version>
 		<jaxb-runtime.version>4.0.9</jaxb-runtime.version>
