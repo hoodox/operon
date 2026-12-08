@@ -8,12 +8,15 @@ import java.util.Date;
 import java.util.List;
 
 import org.apache.commons.lang3.StringUtils;
+import org.quartz.CronScheduleBuilder;
 import org.quartz.CronTrigger;
+import org.quartz.JobBuilder;
 import org.quartz.JobDetail;
+import org.quartz.JobKey;
 import org.quartz.ObjectAlreadyExistsException;
 import org.quartz.SchedulerException;
-import org.quartz.SimpleTrigger;
 import org.quartz.Trigger;
+import org.quartz.TriggerBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -1291,13 +1294,12 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 		String id="Activity_" + activity.getTaskVo().getTaskId();
 		String groupName = Const.QUARTZ_GROUP_operon + "_" +  activity.getApplicationName();
 		
-		JobDetail jobDetail = new JobDetail(id, groupName,FinishActivityJob.class);
+		JobDetail jobDetail = JobBuilder.newJob(FinishActivityJob.class).withIdentity(id, groupName).build();
 		jobDetail.getJobDataMap().put(Const.QUARTZ_JOBDATAMAP_KEY_activity, activity);
 		jobDetail.getJobDataMap().put(Const.QUARTZ_JOBDATAMAP_KEY_triggerContext, triggCtxt);
-		jobDetail.setDurability(false);
 		
 
-		Trigger trigger = new SimpleTrigger(id, groupName);
+		Trigger trigger = TriggerBuilder.newTrigger().withIdentity(id, groupName).startNow().build();
 		
 		try {
 			
@@ -1311,7 +1313,7 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 		} catch (SchedulerException e) {
 			BaseSystemException ex = new BaseSystemException(new ErrorCode(
 					Const.ERROR_CODE_quartz_registerjob_error),
-					"Cannot register job " + jobDetail.getName() + "with the default Scheduler", e );
+					"Cannot register job " + jobDetail.getKey().getName() + "with the default Scheduler", e );
 			throw ex;
 			
 		}
@@ -1339,20 +1341,19 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 		
 		
 		
-		JobDetail jobDetail = new JobDetail(id, groupName, StartWorkItemJob.class);
+		JobDetail jobDetail = JobBuilder.newJob(StartWorkItemJob.class).withIdentity(id, groupName).build();
 		jobDetail.getJobDataMap().put(Const.QUARTZ_JOBDATAMAP_KEY_workItem, workItem);
 		jobDetail.getJobDataMap().put(Const.QUARTZ_JOBDATAMAP_KEY_triggerContext, timerTriggerCtx);
 		jobDetail.getJobDataMap().put(Const.QUARTZ_JOBDATAMAP_KEY_applicationName, applicationName);
-		jobDetail.setDurability(false);
 
 		Trigger trigger = null;
 		Date startTime = workItem.getTaskVo().getTriggerTime();
 		
 		if (startTime.after(new Date())) {
-			trigger = new SimpleTrigger(id, groupName, startTime);
+			trigger = TriggerBuilder.newTrigger().withIdentity(id, groupName).startAt(startTime).build();
 			
 		} else {
-			trigger = new SimpleTrigger(id, groupName);
+			trigger = TriggerBuilder.newTrigger().withIdentity(id, groupName).startNow().build();
 			
 		}
 		
@@ -1372,7 +1373,7 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 		} catch (SchedulerException e) {
 			BaseSystemException ex = new BaseSystemException(new ErrorCode(
 					Const.ERROR_CODE_quartz_registerjob_error),
-					"Cannot register job " + jobDetail.getName() + "with the default Scheduler", e );
+					"Cannot register job " + jobDetail.getKey().getName() + "with the default Scheduler", e );
 			throw ex;
 			
 		}
@@ -1738,11 +1739,10 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 		id.append("ExpireCase_").append(aCase.getCaseVo().getCaseTypeRef()).append("_").append(aCase.getCaseVo().getCaseId());
 		String groupName = Const.QUARTZ_GROUP_operon + "_" + aCase.getApplicationName();
 		
-		JobDetail jobDetail = new JobDetail(id.toString(), groupName,ExpireCaseJob.class);
+		JobDetail jobDetail = JobBuilder.newJob(ExpireCaseJob.class).withIdentity(id.toString(), groupName).build();
 		jobDetail.getJobDataMap().put(Const.QUARTZ_JOBDATAMAP_KEY_case, aCase);
-		jobDetail.setDurability(false);
 
-		Trigger trigger = new SimpleTrigger(id.toString(), groupName);
+		Trigger trigger = TriggerBuilder.newTrigger().withIdentity(id.toString(), groupName).startNow().build();
 		
 		try {
 			sched.scheduleJob(jobDetail, trigger);
@@ -1798,19 +1798,19 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 		String id= cronExp.getExpression();
 		String groupName = Const.QUARTZ_GROUP_operon + "_" + applicationName;
 		
-		JobDetail jobDetail = new JobDetail(id, groupName, TriggerExpireCasesOrStartWorkItemsJob.class);
+		JobDetail jobDetail = JobBuilder.newJob(TriggerExpireCasesOrStartWorkItemsJob.class).withIdentity(id, groupName).build();
 		jobDetail.getJobDataMap().put(Const.QUARTZ_JOBDATAMAP_KEY_applicationName, applicationName);
-		jobDetail.setDurability(false);
 
 		CronTrigger trigger = null;
 	
 		try {
-			trigger = new CronTrigger(id, groupName, cronExp.getExpression());
+			trigger = TriggerBuilder.newTrigger().withIdentity(id, groupName)
+					.withSchedule(CronScheduleBuilder.cronSchedule(new org.quartz.CronExpression(cronExp.getExpression()))).build();
 			
 		}catch (ParseException e) {
 			BaseSystemException ex = new BaseSystemException(new ErrorCode(
 					Const.ERROR_CODE_quartz_registerjob_error),
-					"Cannot register cron job " + jobDetail.getName() + "with the default Scheduler because the cronExp " + cronExp.getExpression() + " is invalid. ", e );
+					"Cannot register cron job " + jobDetail.getKey().getName() + "with the default Scheduler because the cronExp " + cronExp.getExpression() + " is invalid. ", e );
 			throw ex;
 			
 		}
@@ -1825,7 +1825,7 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 		} catch (SchedulerException e) {
 			BaseSystemException ex = new BaseSystemException(new ErrorCode(
 					Const.ERROR_CODE_quartz_registerjob_error),
-					"Cannot register job " + jobDetail.getName() + "with the default Scheduler", e );
+					"Cannot register job " + jobDetail.getKey().getName() + "with the default Scheduler", e );
 			throw ex;
 			
 		}
@@ -1865,13 +1865,13 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 		String groupName = Const.QUARTZ_GROUP_operon + "_" + applicationName ;
 
 		try {
-			if ( null == sched.getJobDetail(id, groupName)) {
+			if ( null == sched.getJobDetail(new JobKey(id, groupName))) {
 				log.warn("Trying to delete Job id=" +id + " groupName=" + groupName
 						+ " from Quartz Scheduler but it does not exist");
 				return;
 			}
 			
-			sched.deleteJob(id, groupName);
+			sched.deleteJob(new JobKey(id, groupName));
 
 
 		} catch (SchedulerException e) {
@@ -2413,20 +2413,20 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 		String id="monitorActivity";
 		String groupName = Const.QUARTZ_GROUP_operon + "_" + this.applicationName ;
 		
-		JobDetail jobDetail = new JobDetail(id, groupName, MonitorActivityJob.class);
+		JobDetail jobDetail = JobBuilder.newJob(MonitorActivityJob.class).withIdentity(id, groupName).build();
 		jobDetail.getJobDataMap().put(Const.QUARTZ_JOBDATAMAP_KEY_applicationName, this.applicationName);
-		jobDetail.setDurability(false);
 		
 
 		CronTrigger trigger = null;
 		
 		try {
-			trigger = new CronTrigger(id, groupName, this.retryActivityCronInterval);
+			trigger = TriggerBuilder.newTrigger().withIdentity(id, groupName)
+					.withSchedule(CronScheduleBuilder.cronSchedule(new org.quartz.CronExpression(this.retryActivityCronInterval))).build();
 			
 		}catch (ParseException e) {
 			BaseSystemException ex = new BaseSystemException(new ErrorCode(
 					Const.ERROR_CODE_quartz_registerjob_error),
-					"Cannot register cron job " + jobDetail.getName() + "with the default Scheduler because the cronExp " + this.retryActivityCronInterval + " is invalid. ", e );
+					"Cannot register cron job " + jobDetail.getKey().getName() + "with the default Scheduler because the cronExp " + this.retryActivityCronInterval + " is invalid. ", e );
 			throw ex;
 			
 		}
@@ -2441,7 +2441,7 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 		} catch (SchedulerException e) {
 			BaseSystemException ex = new BaseSystemException(new ErrorCode(
 					Const.ERROR_CODE_quartz_registerjob_error),
-					"Cannot register job " + jobDetail.getName() + "with the default Scheduler", e );
+					"Cannot register job " + jobDetail.getKey().getName() + "with the default Scheduler", e );
 			throw ex;
 			
 		}

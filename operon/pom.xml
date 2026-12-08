@@ -21,7 +21,7 @@
 		<ibatis.version>2.3.4.726</ibatis.version>
 		<mysql-connector-j.version>26.10.0</mysql-connector-j.version>
 		<opnmlJAXB.version>${project.version}</opnmlJAXB.version>
-		<quartz.version>1.8.6</quartz.version>					
+		<quartz.version>2.5.2</quartz.version>					
 		<hoodox-commons.version>1.0.2</hoodox-commons.version>
 		<slf4j.version>2.0.20</slf4j.version>
 		<logback.version>1.6.8</logback.version>

@@ -33,7 +33,7 @@ public class StartWorkItemJob implements Job {
 	 * @see org.quartz.Job#execute(org.quartz.JobExecutionContext)
 	 */
 	public void execute(JobExecutionContext context) throws JobExecutionException {
-		log.debug("Starting WorkItem " + context.getJobDetail().getName());		
+		log.debug("Starting WorkItem " + context.getJobDetail().getKey().getName());		
 
 		WorkItem workItem = (WorkItem) context.getJobDetail().getJobDataMap().get(Const.QUARTZ_JOBDATAMAP_KEY_workItem);
 		TriggerContext triggCtx = (TriggerContext) context.getJobDetail().getJobDataMap().get(Const.QUARTZ_JOBDATAMAP_KEY_triggerContext);

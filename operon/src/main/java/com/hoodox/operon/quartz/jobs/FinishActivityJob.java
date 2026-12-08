@@ -35,12 +35,12 @@ public class FinishActivityJob implements Job {
 		Activity activity = (Activity) context.getJobDetail().getJobDataMap().get(Const.QUARTZ_JOBDATAMAP_KEY_activity);
 		TriggerContext triggCtx = (TriggerContext) context.getJobDetail().getJobDataMap().get(Const.QUARTZ_JOBDATAMAP_KEY_triggerContext);
 		
-		log.debug(" Finishing off Activity " + context.getJobDetail().getName());
+		log.debug(" Finishing off Activity " + context.getJobDetail().getKey().getName());
 		
 		try {
 			activity.finish(triggCtx);
 
-			log.debug(SimpleDateFormat.getDateInstance().format(new Date()) + " Finished Activity " + context.getJobDetail().getName());
+			log.debug(SimpleDateFormat.getDateInstance().format(new Date()) + " Finished Activity " + context.getJobDetail().getKey().getName());
 			
 		} catch (BaseAppException e) {
 			if (!e.isLogged()) {
