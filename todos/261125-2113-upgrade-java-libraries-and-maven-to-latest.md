@@ -1,6 +1,6 @@
 # Plan: Upgrade Operon to OpenJDK 25 and the latest stable libraries, Maven plugins and Maven
 
-**Status:** APPROVED / RE-REVIEW DONE
+**Status:** APPROVED / NEEDS RE-REVIEW
 **Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
 **Review model:** opus, high
 
@@ -520,7 +520,25 @@ new placeholder (environment first) would reverse. Step 9 first checks that `Tra
 Mechanical rules for all 29 statements (18 select, 8 insert, 3 update), 7 result maps, 3 fragments: `#name#` → `#{name}`;
 `parameterClass` → `parameterType`; `resultClass` → `resultType`; `<resultMap class=` → `type=`; the 7 `<typeAlias>` move to
 `mybatis-config.xml` `<typeAliases>`; dotted result properties (`caseVo.caseId`, `tokenVo.tokenStatus`) are kept (MyBatis 3
-supports them). There is no dynamic SQL, lazy loading or nested select to translate.
+supports them). There is no dynamic SQL, lazy loading or nested select to translate. The SQL text itself is copied unchanged
+from Plan 3's `Case.xml`, in particular what Plan 3 changed to keep MySQL's behaviour (Plan 3, findings 1, 2, 15, 16): the
+unqualified `SET` columns of `updateCaseStatus`, the six `START_AT_STARTUP = true`, the seven
+`date_trunc('second', statement_timestamp())` clock comparisons and the 13 `order by` lines (a missing `order by` lets Postgres
+return rows in storage order, which changes which competing work item starts), and what Plan 3's task 10 added (findings
+19-24): the four `lower(rtrim(...))` cron comparison lines, the `select distinct on (lower(rtrim(CRON_EXP)))` startup list with
+its `union all` and `BRANCH` column, and the eight `order by assoc_case.CASE_ID, operon_task.TASK_ID` (14 `order by` lines in
+all). `insertTokenEnbaledTask` keeps its
+`#{createdDate}` although the DAO's map has no such key: MyBatis binds NULL, as iBATIS does, and the schema's
+`operon_date_rules()` trigger stores the current time, as MySQL did (Plan 3, finding 13); do not add the date in Java.
+
+HikariCP is left at the driver's defaults for isolation, auto-commit and read-only, as commons-dbcp is today: no
+`transactionIsolation`, `autoCommit` or `readOnly` property. The isolation Operon runs at is not the pool's: since Plan 3's
+task 10 every engine and audit transaction asks for `REPEATABLE READ` in its `@Transactional` annotation (Plan 3, finding 22),
+which Spring 7's `DataSourceTransactionManager` applies to the connection for the transaction and resets afterwards, as
+Spring 2.5.6 does (Hikari also resets a changed isolation when the connection is returned). The 15 annotations
+(`WorkflowCoreEngine.java`, `Audit.java`) keep `isolation = Isolation.REPEATABLE_READ` unchanged. (Corrected 2026-11-27: this
+paragraph said `REPEATABLE READ` must be avoided because a stale lock version would become error `40001`; Plan 3's finding 23
+counts that `40001` as 0 rows, which is MySQL's result.)
 
 `mybatis-config.xml` settings that keep iBATIS 2's behaviour (MyBatis defaults differ): `autoMappingBehavior` `NONE` (iBATIS
 fills only the properties a result map lists; MyBatis would also fill same-named unmapped ones), `localCacheScope` `STATEMENT`
@@ -544,8 +562,12 @@ public class CaseMyBatisDao extends SqlSessionDaoSupport implements CaseDao {
 		return getSqlSession().selectOne("Case.getCaseById", caseId);
 ```
 
-`queryForList` → `selectList`, `insert`/`update` keep their names and return the row count, so the lock-version checks (`0 == ...update(...)`,
-e.g. `:70`) are unchanged.
+`queryForList` → `selectList`, `insert`/`update` keep their names and return the row count, so the lock-version checks are
+unchanged: they keep going through Plan 3's `updateLockVersioned` (task 10, finding 23), whose body becomes
+`getSqlSession().update("Case." + statement, paramMap)` and which keeps its `catch (DataAccessException e)` and its walk of the
+cause chain for an `SQLException` with SQLSTATE `40001`. MyBatis-Spring's `SqlSessionTemplate` translates the driver's
+`PSQLException` into a Spring `DataAccessException` that keeps it as a cause, so the rule still applies; the characterization
+test's re-read case (step 1) is the judge.
 
 **Step 10, `OperonWopedMergeMojo.java:49-50`** — *Before:* `* @goal generate` / `* @phase generate-sources` in Javadoc. *After:*
 `@Mojo(name = "generate", defaultPhase = LifecyclePhase.GENERATE_SOURCES)` on the class and `@Parameter` on the 5 fields tagged
@@ -591,13 +613,40 @@ passes; in step 7 the only changed assertions are the three accepted-difference 
      (`parentCaseId`, `lockByTaskId`, `triggerTime`, `actualCompletionDate`); booleans (`startAtStartup`, `successInd`); a stale
      lock version raises `DaoLockVersionException`; each startup/cron finder returns exactly the seeded rows it should and not the
      others; ids come from the sequences; `findTokenPlaceRefVosByCaseId` is pinned to today's result, a Spring
-     `DataAccessException` for the missing column `operon_token_place_PLACE_REF` (`Case.xml:230`, left as is by Plan 3, finding 4)
-     — never "fixed" to return rows
+     `DataAccessException` for the missing column `operon_token_place_PLACE_REF` (`Case.xml:234` after Plan 3's task 8, left as
+     is by Plan 3, finding 4) — never "fixed" to return rows. It also pins Plan 3's findings 13-16 (added 2026-11-27), each value
+     object filled exactly as the engine fills it (Plan 3 → *Verification*, statement check, cases 1, 3 and 4 give the recipe and
+     the expected results): `addTokenEnabledTask` and `addTimeTriggerSchedulers` with no dates set succeed and store the time of
+     the statement in whole seconds; every date reads back without a fraction of a second (`.789` written → `.000`);
+     a timed work item due earlier in the current second is not yet "overdue" (`findOverdueTimedWorkItemsForStartup`) and one due
+     later in it is not "not overdue" (`findNotOverdueExplicitTimedWorkItemsForStartup`); after a work item is suspended and
+     resumed, the multi-row finders still list one case's rows in ascending id (`findAllWorkItemsDueToStartByCronExp`,
+     `findOverdueTimedWorkItemsForStartup`, `findAutoWorkItemsForStartup`, `findEnabledTasksByTokenId`,
+     `findWorkItemsFromRootCaseId`, `findSubCasesByParentId`); and a stale lock version after another transaction committed
+     updates 0 rows and raises `DaoLockVersionException` (not a `40001` error).
+     It also pins Plan 3's findings 19-24 (added 2026-11-27, after Plan 3's audit; Plan 3 → *Verification*, statement check,
+     cases 3, 8, 9 and 10 give the recipe and the expected results): with work items created root, subcase 1, root, subcase 2,
+     subcase 1, the eight finders of Plan 3's finding 24 list them **case by case** (case id, then id: `1, 3, 2, 5, 4`), and
+     `findEnabledTasksByTokenId` in id order; a cron text stored as the net writes it (`0 0 12 ? * mon-sun`, `0 0/5 * ? * Mon-Sun`)
+     is found by `findAllCasesDueToExpireByCronExp` / `findAllWorkItemsDueToStartByCronExp` when queried with the value the timer
+     job passes, built in the test with the scheduler library of the moment (Quartz 1.8.6: `new CronTrigger(text, "g",
+     text).getCronExpression()`; step 6 changes only this construction), and with a trailing space, but not with a leading space;
+     `findAllExistingOpenCaseCronExp` returns one row for two open cases whose cron texts differ only in letter case; a second
+     scheduler name `S1` or `s1 ` beside `s1` raises `DataIntegrityViolationException`; inside the engine's proxied transactions
+     (built as `applicationContext.xml` builds them, around a `java.lang.reflect.Proxy` of `WorkflowCoreEngine` and `Audit`) the
+     connection is at `REPEATABLE READ` (`getTransactionIsolation()` 4, server `repeatable read`) and back at `READ COMMITTED`
+     afterwards; a read-only `REPEATABLE_READ` transaction does not see a row committed after its first read; and in a
+     `REPEATABLE_READ` transaction that re-reads a row another transaction changed and committed, the update with the re-read
+     lock version raises `DaoLockVersionException` (not `CannotSerializeTransactionException`, not success)
    - new: `operon/src/test/java/com/hoodox/operon/quartz/QuartzSchedulingCharacterizationTest.java` — on a RAM-store scheduler,
      drive each scheduling path of `WorkflowCoreEngineImpl` (finish activity `:1294`, start work item `:1342`, expire case
      `:1741`, implicit cron `:1801`, retry monitor `:2416`, delete `:1874`) through its public or package entry point (reflection
      only where a path is private; say which in the test) and assert job names, groups, job classes, `JobDataMap` keys, trigger type,
-     cron expression and start time; listed in `testng.xml`
+     cron expression and start time; listed in `testng.xml`. For the implicit cron path it also asserts, for a net cron text with
+     lower-case letters and two spaces in a row (`0  0 12 ? * mon-sun`), the exact text the job passes to
+     `_triggerExpiredCasesOrStartDueWorkItems` (`TriggerExpireCasesOrStartWorkItemsJob.java:41`): today `0  0 12 ? * MON-SUN`
+     (Quartz 1.8.6 upper-cases with `Locale.US` and keeps the spaces; seen 2026-11-27), and that the job's key name is the net's
+     own text (Plan 3, findings 19-20)
    - new: `operon/src/test/java/com/hoodox/operon/helper/jaxb/JaxbRoundTripCharacterizationTest.java` — for every `.pnml`/`.xml` net
      and the registry under `src/test/resources/META-INF/`: unmarshal, marshal, compare with the original as normalised DOM
      (ignoring whitespace and attribute order); plus a check that the generated class list in `opnmlJAXB/target/generated-sources`
@@ -666,6 +715,11 @@ passes; in step 7 the only changed assertions are the three accepted-difference 
      `ExpireCaseJob.java`, `MonitorActivityJob.java`, `TriggerExpireCasesOrStartWorkItemsJob.java`; `Operon.java:127`
      (`StdSchedulerFactory.getDefaultScheduler()`) is unchanged
    - check: `operon/src/test/resources/quartz.properties` keys are still valid for Quartz 2 (`RAMJobStore`, `SimpleThreadPool`)
+   - check: the text Quartz 2.5.2's `CronTrigger.getCronExpression()` returns for the step 1 example. Plan 3's
+     `lower(rtrim(...))` comparison (finding 19) makes letter case and trailing spaces not matter; any other change (for example
+     spaces collapsed or the text rebuilt from the parsed fields) would make the cron lookups miss rows, so if
+     `QuartzSchedulingCharacterizationTest` shows one, stop, record it in `## Status` and reproduce today's text (pass the
+     trigger's key name, which is the net's own text, after applying Quartz 1.8.6's rule `toUpperCase(Locale.US)`), never accept it
 7. Expressions: BeanShell 2.1.1 (user's decision 2026-11-26; guarded by `BsfExpressionEvaluatorCharacterizationTest`)
    - edit: `operon/pom.xml` — delete `bsf.version`, `bsh-bsf.version` and the `bsf:bsf` and `bsh:bsh-bsf` dependencies; the `bsh`
      dependency becomes `io.github.beanshell:bsh` with `bsh.version` 2.1.1 (see Approach)
@@ -742,6 +796,11 @@ grep -rnE "javax\.xml\.bind|com\.ibatis|org\.apache\.log4j|org\.apache\.commons\
 ./mvnw -B dependency:tree | grep -E "ibatis|log4j:log4j|commons-dbcp|commons-lang:|jaxb-impl|testng.*jdk15|springframework:spring[a-z-]*:jar:2\.|bsf:bsf|bsh:bsh|bsh-bsf"
 ./mvnw -B -pl operon dependency:tree | grep -E "bsf|bsh"   # exactly one line: io.github.beanshell:bsh:jar:2.1.1:compile
 grep -c "BsfExpressionEvaluatorCharacterizationTest" operon/src/test/resources/testng.xml   # 1
+M=operon/src/main/resources/com/hoodox/operon/persistence/mybatis/CaseMapper.xml
+grep -c "order by" $M; grep -c "statement_timestamp" $M; grep -c "START_AT_STARTUP = true" $M; grep -cE "CURRENT_TIMESTAMP|now\(\)" $M   # 14, 7, 6, 0
+grep -c "lower(rtrim(" $M; grep -c "order by assoc_case.CASE_ID, operon_task.TASK_ID" $M; grep -c "distinct on" $M   # 4, 8, 1
+grep -c "isolation = Isolation.REPEATABLE_READ" operon/src/main/java/com/hoodox/operon/workflow/WorkflowCoreEngine.java operon/src/main/java/com/hoodox/operon/workflow/Audit.java   # 12, 3
+grep -c "40001" operon/src/main/java/com/hoodox/operon/persistence/mybatis/CaseMyBatisDao.java   # 2 (comment and check)
 grep -cE "JaxbRoundTripCharacterizationTest|QuartzSchedulingCharacterizationTest|WopedJaxbMergeHelperTest" operon/src/test/resources/testng.xml   # 3
 ./mvnw -B -pl operon test -Dtest=BsfExpressionEvaluatorCharacterizationTest
 grep -n "## Release notes" README.md
@@ -753,7 +812,9 @@ checks print nothing (no BSF type in any source, no `bsf:bsf`, old `bsh:bsh` or 
 exactly `io.github.beanshell:bsh:jar:2.1.1:compile`; `testng.xml` lists the expression test once and the other three classes;
 the expression characterization test runs and passes with 0 failures and 0 skipped, with `d1`, `d2`, `d3` asserting the 2.1.1
 results (1; 7; the 2.1.1 message) and every other method, `nullAttributeStillThrows` included, unchanged since step 1;
-`README.md` has the release note naming D1-D3; a `bsh` 3.x line in the versions report is not acted on (see *Decisions*,
+`README.md` has the release note naming D1-D3; `CaseMapper.xml` keeps Plan 3's 14 `order by` lines (8 of them case then id),
+7 clock comparisons, 6 `= true`, 4 `lower(rtrim(` lines and the `distinct on` list and has no `CURRENT_TIMESTAMP`/`now()`; the
+15 annotations keep `REPEATABLE_READ` and the DAO keeps the `40001` rule; a `bsh` 3.x line in the versions report is not acted on (see *Decisions*,
 revisit only when 3.0.0 final exists, with the user's say-so); the versions report shows no other stable update newer than the
 table (or each one is recorded in `## Status`);
 the generated classes stay `Serializable` (Plan 1's guard, 2026-11-26):
@@ -778,6 +839,13 @@ baseline, the new one); `WopedJaxbMergeHelperTest` passes, as today.
   prove every host application's net behaves the same. Each risky step is guarded by its own characterization test and is one commit.
 - **Step 9 is large** (Spring 2.5 → 7, iBATIS → MyBatis, dbcp → Hikari together, forced by the library constraints in *Decisions*).
   If it cannot be made green, revert that one commit; steps 0-8 stand on their own.
+- **Quartz 2 cron text** (added 2026-11-27): the timer job looks rows up by the text Quartz gives back
+  (`getCronExpression()`), which Quartz 1.8.6 upper-cases; Plan 3 now compares it ignoring letter case and trailing spaces
+  (finding 19). Any other normalisation in Quartz 2.5.2 would silently stop timers from firing; step 1's
+  `QuartzSchedulingCharacterizationTest` pins the exact text and step 6 checks it.
+- **Isolation and the `40001` rule under Spring 7 / MyBatis 3** (added 2026-11-27): the engine's results under concurrency rely
+  on the `REPEATABLE_READ` annotations and on `updateLockVersioned` finding SQLSTATE `40001` in the cause chain (Plan 3, findings
+  22-23). Step 9 keeps both; the DAO characterization test's isolation and re-read cases fail if either is lost.
 - **Quartz 2 defaults** (misfire handling, thread pool start) could change when timed steps fire. Both versions default to the
   "smart" misfire policy; any default found to differ (characterization test, or reading the Quartz 2.5.2 source for a trigger
   type) is set explicitly back to Quartz 1.8.6's value in the same step, never accepted. The test pins names and times, not
@@ -818,8 +886,9 @@ baseline, the new one); `WopedJaxbMergeHelperTest` passes, as today.
 ### Blocks this plan (must be done first)
 - [Rebuild hoodox-commons and make a clean checkout build green](done/261125-2110-rebuild-hoodox-commons-module.md) — DONE
   (2026-11-27); **not blocking** (the JDK 21 baseline every step starts from, including its step 8, is in place)
-- [Convert Operon from MySQL to PostgreSQL](261125-2112-convert-operon-from-mysql-to-postgres.md) — PLANNED;
-  **blocked** (step 9 converts the Postgres-ready SQL map)
+- [Convert Operon from MySQL to PostgreSQL](261125-2112-convert-operon-from-mysql-to-postgres.md) — IN PROGRESS / RE-REVIEW
+  DONE (2026-11-27; tasks 1-9 built locally in `870b109`, `b4ef942`, `b4ff368`; task 10, added after Plan 3's audit, still to
+  build); **blocked** (step 9 converts the Postgres-ready SQL map and DAO, so it starts from them as Plan 3's task 10 leaves them)
 - [A PostgreSQL database in Docker](done/261125-2111-docker-postgres-database-for-dev-and-test.md) — DONE (2026-11-27); reached through Plan 3
   (the database characterization tests run against it)
 
@@ -887,3 +956,37 @@ None.
   Nothing else in the plan changes; approval stands (no new scope, the same outcome).
 - 2026-11-27 (operon): dependency on 261125-2110 updated — it is DONE and archived to `todos/done/` (PR #1); links fixed.
 - 2026-11-27 (operon): dependency on 261125-2111 updated — it is DONE and archived to `todos/done/`; links fixed.
+- 2026-11-27 (operon): APPROVED / NEEDS RE-REVIEW — Plan 3's owning-team re-review (findings 13-18) changed the SQL map step 9
+  converts (13 `order by` lines, the database clock as `date_trunc('second', statement_timestamp())`) and the schema it runs
+  on (`mysql_date_rules()` trigger: NULL dates → now, whole seconds), and showed which database behaviours the DAO
+  characterization test must pin. This changes what step 1 writes and what step 9 must keep.
+- 2026-11-27 (operon): APPROVED / RE-REVIEW DONE — owning-team re-review of steps 1 and 9 only. Added: to step 1's
+  `CaseDaoCharacterizationTest`, the engine-shaped cases for Plan 3's findings 13-16 and the stale-lock-version case; to step 9,
+  that the SQL text is copied unchanged (the `SET`, `= true`, clock and `order by` changes named), that `insertTokenEnbaledTask`
+  keeps binding NULL for the date (no Java fix), and that HikariCP keeps the driver's isolation, auto-commit and read-only
+  defaults; to Verification, `grep` counts on `CaseMapper.xml`; the line of finding 4 (`Case.xml:234`); the stale tag for Plan 3.
+  Checked on Postgres 19 that a NULL date bound through the DAO reaches the trigger and is filled (iBATIS; MyBatis binds a
+  missing map key the same way, with `jdbcTypeForNull` `OTHER`, by reading). Nothing else in the plan changes; approval stands
+  (no new scope, the same outcome).
+- 2026-11-27 (operon): APPROVED / RE-REVIEW DONE — factual update from Plan 3's follow-up: its date-rule trigger is renamed from
+  `mysql_date_rules()` to `operon_date_rules()` (Plan 3 task 9), so step 9's note names `operon_date_rules()`. Nothing else
+  changes; approval stands.
+- 2026-11-27 (operon): APPROVED / NEEDS RE-REVIEW — Plan 3's audit and its owning-team re-review (Plan 3, findings 19-24)
+  changed what step 9 converts and what steps 1 and 6 must pin: the SQL map now compares cron texts and `config_repository`
+  names ignoring letter case and trailing spaces (`lower(rtrim(...))`), lists the startup crons with `distinct on`, and orders
+  eight selects case by case; the engine's 15 `@Transactional` annotations now ask for `REPEATABLE READ`; the DAO counts
+  SQLSTATE `40001` on its three lock-versioned updates as 0 rows. Step 9's Hikari note (avoid `REPEATABLE READ`) and step 1's
+  "ascending id" expectation are wrong after that, and the Quartz upgrade can change the cron text the lookups receive.
+- 2026-11-27 (operon): APPROVED / RE-REVIEW DONE — owning-team re-review of steps 1, 6 and 9 for Plan 3's findings 19-24.
+  Changed: step 1's `CaseDaoCharacterizationTest` (case-by-case order with root and subcase work items interleaved; cron lookups
+  with the value Quartz returns, trailing and leading spaces; one startup cron per spelling; duplicate scheduler names refused;
+  `REPEATABLE READ` inside the engine's proxied transactions; the startup snapshot; the re-read stale update →
+  `DaoLockVersionException`) and `QuartzSchedulingCharacterizationTest` (the exact text the cron job passes, today
+  `0  0 12 ? * MON-SUN` for `0  0 12 ? * mon-sun`, checked on Quartz 1.8.6); step 6 (check that text on Quartz 2.5.2, stop and
+  reproduce it if it differs); step 9 (the SQL text includes task 10's lines; `updateLockVersioned` and its `40001` rule move to
+  `CaseMyBatisDao`; the annotations keep `REPEATABLE_READ`; the Hikari note corrected: the pool stays at its defaults because
+  the isolation is set per transaction); Verification `grep` counts (14 `order by`, 4 `lower(rtrim(`, 8 case-then-id, 1
+  `distinct on`, annotations 12 and 3, `40001` in the DAO); Risks; the Plan 3 dependency tag. Not checked here: Quartz 2.5.2's
+  own `getCronExpression()` (no copy in the local Maven repository, so it is left to step 6's check, which is written to stop on
+  any difference). Nothing else changes; approval stands (no new scope, the same outcome: today's behaviour).
+- 2026-11-27 (operon): APPROVED / NEEDS RE-REVIEW — new order set by the user: this plan now goes before the Postgres conversion and on MySQL (after the new MySQL upgrade step), so every part that assumes Postgres (database tests, the SQL map converted to MyBatis, Verification, dependencies) must be re-planned.
