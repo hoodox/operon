@@ -3,9 +3,10 @@
 See [Operon Design](operon/documents/Operon_TechnicalDesign.pdf)
 
 ## Building
-You need JDK 21 or later and Maven 3.9 or later. From the repo root:
+You need OpenJDK 25 (Ubuntu package `openjdk-25-jdk`); the Maven wrapper downloads Maven 3.10.2. Point `JAVA_HOME` at the JDK
+(on Ubuntu, `export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64`). From the repo root:
 
-    mvn -B clean install
+    ./mvnw -B clean install
 
 The database tests are left out of the normal build. `-Pdb-tests` adds them; they run against the MySQL database below
 (`scripts/operon-mysql.sh up` first).
