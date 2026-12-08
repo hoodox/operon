@@ -1,7 +1,7 @@
 # Plan: Run Operon on a supported MySQL version (MySQL 9.7 LTS)
 
-**Status:** IN PROGRESS
-**Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
+**Status:** DONE
+**Loop:** [Modernise Operon](../261126-0754-modernise-operon-loop.md)
 
 ## Context
 
@@ -209,7 +209,7 @@ Found by running today's files on 9.7.4 with Connector/J 26.10.0 and comparing w
 | 5 | The `mysql:9.7` server runs with `gtid_mode=ON` and `enforce_gtid_consistency=ON` (seen). The id generators update a MyISAM sequence table inside the engine's transaction after InnoDB rows were written, which 9.7 then refuses: `Statement violates GTID consistency: Updates to non-transactional tables can only be done in either autocommitted statements or single-statement transactions ...` (an engine call that needs a fresh block of ids fails). 5.x had no GTID. | Server settings `gtid_mode = OFF`, `enforce_gtid_consistency = OFF` (the binary log stays on). Not chosen: InnoDB sequence tables, which would undo ids on rollback while Spring keeps its block of 10 in memory, so ids could repeat. |
 | 6 | Driver. Connector/J 5.1.5 on 9.7: `Client does not support authentication protocol requested by server` (9.7 uses `caching_sha2_password`); `org.gjt.mm.mysql.Driver` is not in Connector/J 26 (0 classes under `org/gjt`). | `com.mysql:mysql-connector-j` 26.10.0, class `com.mysql.cj.jdbc.Driver`. It logs in with `caching_sha2_password` over TLS by default (seen). |
 | 7 | Text outside the tables' character set. Connector/J 5.1.5 talked to the server in its `latin1` (Java `Cp1252`), so a character Latin-1/Windows-1252 cannot hold was stored as `?` (`rü€中` stored as `rü€?`). Connector/J 26 talks `utf8mb4`, and 9.7 (strict) refuses the row: `Incorrect string value: '\xE4\xB8\xAD' for column 'RESOURCE_ID'`. | JDBC URL parameter `characterEncoding=Cp1252`: the driver encodes as 5.1.5 did and `rü€?` is stored again (seen). |
-| 8 | Row order without `order by`. For a root case and its subcases, 5.5 lists work items case by case (case id, then work item id); 9.7 reads `operon_task` first when the tables are small (`EXPLAIN`: table scan on `operon_task`, then the case by primary key) and lists them by work item id only. Seen in `findTasksBy_StatusAndRootCaseId` (the host's work item and activity lists of a root case, `CaseSqlMapDao.java:232, 249, 351, 368`) with 1 root case, and in `findAllWorkItemsDueToStartByCronExp` (the order the timer job starts work items) with 300 roots among 2,000 closed cases. Within one case the order is the same on both, so which of two competing work items takes a token does not change. | SQL map: `order by assoc_case.CASE_ID, operon_task.TASK_ID` in the 8 selects that join `operon_case as assoc_case` and are not driven by a token (the same 8 as finding 24 of the [Postgres plan](261125-2112-convert-operon-from-mysql-to-postgres.md)). With it, 9.7 gives 5.5's order at all three sizes tried (1 root; 300 among 2,000 closed cases of 5 work items; 300 among 20,000 of 1), and 5.5 itself gives the same result as without it. |
+| 8 | Row order without `order by`. For a root case and its subcases, 5.5 lists work items case by case (case id, then work item id); 9.7 reads `operon_task` first when the tables are small (`EXPLAIN`: table scan on `operon_task`, then the case by primary key) and lists them by work item id only. Seen in `findTasksBy_StatusAndRootCaseId` (the host's work item and activity lists of a root case, `CaseSqlMapDao.java:232, 249, 351, 368`) with 1 root case, and in `findAllWorkItemsDueToStartByCronExp` (the order the timer job starts work items) with 300 roots among 2,000 closed cases. Within one case the order is the same on both, so which of two competing work items takes a token does not change. | SQL map: `order by assoc_case.CASE_ID, operon_task.TASK_ID` in the 8 selects that join `operon_case as assoc_case` and are not driven by a token (the same 8 as finding 24 of the [Postgres plan](../261125-2112-convert-operon-from-mysql-to-postgres.md)). With it, 9.7 gives 5.5's order at all three sizes tried (1 root; 300 among 2,000 closed cases of 5 work items; 300 among 20,000 of 1), and 5.5 itself gives the same result as without it. |
 
 Checked and the same on 9.7 with this plan (each through the DAO unless marked): over-long text and NULL text refused with
 `DataIntegrityViolationException`, same messages; `ON UPDATE CURRENT_TIMESTAMP` keeps a date the update sets and sets now when it
@@ -682,7 +682,7 @@ scripts/operon-mysql.sh up && mvn -B -Pdb-tests -pl operon verify
 grep -E "Tests run|<<< FAILURE|Caused by: java.lang.ClassCastException" operon/target/surefire-reports/TestSuite.txt | sort | uniq -c
 grep -cE "CommunicationsException|Access denied|cannot be null|Incorrect string value|GTID consistency" operon/target/surefire-reports/TestSuite.txt
 ```
-Expected (the baseline of [Plan 1](done/261125-2110-rebuild-hoodox-commons-module.md), *Test results today*):
+Expected (the baseline of [Plan 1](261125-2110-rebuild-hoodox-commons-module.md), *Test results today*):
 - `mvn -B clean install`: `BUILD SUCCESS`; `hoodox-commons` `Tests run: 28, Failures: 0`; `operon` `Tests run: 9, Failures: 2`,
   the two named failures `testCleanupWoped_OR_Split_forOperon` (`OpnmlJaxHelperTest.java:100`) and `testLoadCaseTypeManager`
   (`ClassCastException` at `WopedJAXBHelper.java:324`).
@@ -740,13 +740,13 @@ Expected (the baseline of [Plan 1](done/261125-2110-rebuild-hoodox-commons-modul
 ## Dependencies
 
 ### Blocks this plan (must be done first)
-- [Rebuild hoodox-commons](done/261125-2110-rebuild-hoodox-commons-module.md) (loop #1) — DONE (merged): the build and the test
+- [Rebuild hoodox-commons](261125-2110-rebuild-hoodox-commons-module.md) (loop #1) — DONE (merged): the build and the test
   baseline this plan keeps.
 
 ### Blocked by this plan (cannot start until this is done)
-- [Upgrade Java, libraries and Maven](261125-2113-upgrade-java-libraries-and-maven-to-latest.md) (loop #4) — waits on this plan:
+- [Upgrade Java, libraries and Maven](../261125-2113-upgrade-java-libraries-and-maven-to-latest.md) (loop #4) — waits on this plan:
   it is to be re-planned to run on MySQL 9.7 with this plan's driver, settings and compose service.
-- [Postgres support](261125-2112-convert-operon-from-mysql-to-postgres.md) (loop #3) — goes last; to be re-reviewed so that it
+- [Postgres support](../261125-2112-convert-operon-from-mysql-to-postgres.md) (loop #3) — goes last; to be re-reviewed so that it
   adds Postgres beside MySQL (user, 2026-11-27) rather than replacing it.
 
 ## Status
@@ -780,3 +780,6 @@ Expected (the baseline of [Plan 1](done/261125-2110-rebuild-hoodox-commons-modul
   and merge; `DONE` follows.
 - 2026-12-03 (operon): the user accepted the list-order difference: the `order by` stays.
 - 2026-12-04 (operon): the user accepted the difference in how an emoji and U+FFFD are written.
+- 2026-12-08 (operon): DONE — implemented (`db43950`), verified (every Verification item re-run by an independent audit, which also
+  compared the real DAO against MySQL 5.5 with the old driver), both differences accepted by the user, pull request raised: https://github.com/hoodox/operon/pull/4.
+  The user asked for the new quotes in the plans to be reworded before the push; done. Archived to `todos/done/`.
