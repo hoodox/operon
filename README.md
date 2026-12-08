@@ -60,3 +60,16 @@ bare Boolean attribute name, as in every net shipped with Operon, behave as befo
    and prefix are unchanged.
 Unchanged: a guard attribute whose value is `null` still fails with a `NullPointerException`; guard expressions can still run any
 Java, so net files must come from a trusted source.
+
+### Data access now runs on MyBatis 3 and Spring 7
+`com.hoodox.operon.persistence.ibatis.sqlmapdao.CaseSqlMapDao` (iBATIS 2) is replaced by
+`com.hoodox.operon.persistence.mybatis.CaseMyBatisDao` (MyBatis 3); the SQL is unchanged. In your Spring XML:
+- replace the `SqlMapClientFactoryBean` with `org.mybatis.spring.SqlSessionFactoryBean` (`configLocation`
+  `classpath:com/hoodox/operon/persistence/mybatis/mybatis-config.xml`, `mapperLocations`
+  `classpath:com/hoodox/operon/persistence/mybatis/CaseMapper.xml`) and give the DAO bean the new class and a
+  `sqlSessionFactory` property;
+- on the four `MySQLMaxValueIncrementer` beans set `useNewConnection` to `false` (Spring 5 and later default to `true`); `false`
+  takes ids on the transaction's connection, as before.
+Errors from the database are still Spring `DataAccessException`s of the same types, with the same SQL error code, but their
+message text is MyBatis's instead of iBATIS's; a duplicate key is now `DuplicateKeyException`, a subclass of the
+`DataIntegrityViolationException` it used to be. Operon now needs Java 25, Spring 7 and `jakarta.xml.bind`.

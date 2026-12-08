@@ -11,28 +11,23 @@
 	-->
 <beans xmlns="http://www.springframework.org/schema/beans"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-2.5.xsd">
+       xmlns:context="http://www.springframework.org/schema/context"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd
+                           http://www.springframework.org/schema/context https://www.springframework.org/schema/context/spring-context.xsd">
 
 	<!-- Configurer that replaces ${...} placeholders with values from properties files -->
 	<!-- (in this case, mail and JDBC related properties) -->
-	<bean id="propertyConfigurer" class="org.springframework.beans.factory.config.PropertyPlaceholderConfigurer">
-		<property name="locations">
-			<list>
-				<value>/META-INF/mail.properties</value>
-				<value>/META-INF/jdbc.properties</value>
-			</list>
-		</property>
-	</bean>
+	<context:property-placeholder location="classpath:/META-INF/mail.properties,classpath:/META-INF/jdbc.properties" local-override="true"/>
 
 	<!-- ========================= RESOURCE DEFINITIONS ========================= -->
 
-	<!-- Local Apache Commons DBCP DataSource that refers to a combined database -->
+	<!-- Local HikariCP DataSource that refers to a combined database -->
 	<!-- (see dataAccessContext-jta.xml for an alternative) -->
 	<!-- The placeholders are resolved from jdbc.properties through -->
 	<!-- the PropertyPlaceholderConfigurer in applicationContext.xml -->
-	<bean id="dataSource" class="org.apache.commons.dbcp.BasicDataSource" destroy-method="close">
+	<bean id="dataSource" class="com.zaxxer.hikari.HikariDataSource" destroy-method="close">
 		<property name="driverClassName" value="${jdbc.driverClassName}"/>
-		<property name="url" value="${jdbc.url}"/>
+		<property name="jdbcUrl" value="${jdbc.url}"/>
 		<property name="username" value="${jdbc.username}"/>
 		<property name="password" value="${jdbc.password}"/>
 	</bean>
@@ -43,27 +38,26 @@
 		<property name="dataSource" ref="dataSource"/>
 	</bean>
 
-	<!-- Operon SqlMap setup for iBATIS Database Layer -->
-	<bean id="operonIbatisSqlMapConfig" class="org.springframework.core.io.ClassPathResource">
-		<constructor-arg value="com/hoodox/operon/persistence/ibatis/sqlmap/sql-map-config.xml"/>
-	</bean>
-	
-	<bean id="operonSqlMapClient" class="org.springframework.orm.ibatis.SqlMapClientFactoryBean">
-		<property name="configLocation" ref="operonIbatisSqlMapConfig"/>
+	<!-- Operon SqlSessionFactory setup for the MyBatis Database Layer -->
+	<bean id="operonSqlSessionFactory" class="org.mybatis.spring.SqlSessionFactoryBean">
 		<property name="dataSource" ref="dataSource"/>
+		<property name="configLocation" value="classpath:com/hoodox/operon/persistence/mybatis/mybatis-config.xml"/>
+		<property name="mapperLocations" value="classpath:com/hoodox/operon/persistence/mybatis/CaseMapper.xml"/>
 	</bean>
 
 
-	<!-- ========================= DAO DEFINITIONS: IBATIS IMPLEMENTATIONS ========================= -->
+	<!-- ========================= DAO DEFINITIONS: MYBATIS IMPLEMENTATIONS ========================= -->
 	<bean id="sequenceDaoAware" abstract="true">
 		<property name="dataSource" ref="dataSource"/>
 		<property name="columnName" value="id"/>
 		<property name="cacheSize" value="10"/>
+		<!-- Spring 5+ defaults to true (a separate connection); false = the caller's transaction, as with Spring 2.5 -->
+		<property name="useNewConnection" value="false"/>
 	</bean>
 
 
-	<bean id="caseDao" class="com.hoodox.operon.persistence.ibatis.sqlmapdao.CaseSqlMapDao">
-		<property name="sqlMapClient" ref="operonSqlMapClient"/>
+	<bean id="caseDao" class="com.hoodox.operon.persistence.mybatis.CaseMyBatisDao">
+		<property name="sqlSessionFactory" ref="operonSqlSessionFactory"/>
 		<property name="caseSequenceDao" ref="caseSequenceDao"/>
 		<property name="taskSequenceDao" ref="taskSequenceDao"/>
 		<property name="tokenSequenceDao" ref="tokenSequenceDao"/>

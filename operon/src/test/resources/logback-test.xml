@@ -18,7 +18,7 @@
 		<appender-ref ref="A1"/>
 	</logger>
 
-	<logger name="com.ibatis" level="DEBUG" additivity="false">
+	<logger name="org.mybatis" level="DEBUG" additivity="false">
 		<appender-ref ref="A1"/>
 	</logger>
 </configuration>

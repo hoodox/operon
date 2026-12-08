@@ -13,10 +13,7 @@
 	<name>Operon Workflow Framework</name>
 	<properties>
 		<bsh.version>2.1.1</bsh.version>
-		<commons-dbcp.version>1.2.1</commons-dbcp.version>
 		<commons-lang3.version>3.22.0</commons-lang3.version>
-		<commons-pool.version>1.3</commons-pool.version>
-		<ibatis.version>2.3.4.726</ibatis.version>
 		<mysql-connector-j.version>26.10.0</mysql-connector-j.version>
 		<opnmlJAXB.version>${project.version}</opnmlJAXB.version>
 		<quartz.version>2.5.2</quartz.version>					
@@ -24,7 +21,10 @@
 		<slf4j.version>2.0.20</slf4j.version>
 		<logback.version>1.6.8</logback.version>
 		<jaxb-runtime.version>4.0.9</jaxb-runtime.version>
-		<spring.version>2.5.6.SEC03</spring.version>
+		<spring.version>7.1.0</spring.version>
+		<mybatis.version>3.6.0</mybatis.version>
+		<mybatis-spring.version>4.1.0</mybatis-spring.version>
+		<HikariCP.version>7.1.0</HikariCP.version>
 		<testng.version>7.12.0</testng.version>
 	</properties>
 	
@@ -35,36 +35,10 @@
 			<version>${bsh.version}</version>
 		</dependency>
 		<dependency>
-			<groupId>commons-dbcp</groupId>
-			<artifactId>commons-dbcp</artifactId>
-			<version>${commons-dbcp.version}</version>
-			<type>jar</type>
-			<exclusions>
-				<!-- dbcp 1.2.1 pulls in Xerces 2.0.2, which is older than the 2.7.1 this build had until now and which
-				     JAXB cannot use; the JDK's own parser is used instead. dbcp itself leaves in the Spring 7 step. -->
-				<exclusion>
-					<groupId>xerces</groupId>
-					<artifactId>xercesImpl</artifactId>
-				</exclusion>
-			</exclusions>
-		</dependency>		
-		<dependency>
 			<groupId>org.apache.commons</groupId>
 			<artifactId>commons-lang3</artifactId>
 			<version>${commons-lang3.version}</version>
 		</dependency>
-		<dependency>
-			<groupId>commons-pool</groupId>
-			<artifactId>commons-pool</artifactId>
-			<version>${commons-pool.version}</version>
-			<type>jar</type>
-		</dependency>
-		<dependency>
-			<groupId>org.apache.ibatis</groupId>
-  			<artifactId>ibatis-sqlmap</artifactId>		
-			<version>${ibatis.version}</version>
-			<type>jar</type>
-		</dependency>		
 		<dependency>
 			<groupId>com.hoodox.commons</groupId>
 			<artifactId>hoodox-commons</artifactId>
@@ -82,6 +56,21 @@
 			<type>jar</type>
 		</dependency>		
 		<dependency>
+			<groupId>org.mybatis</groupId>
+			<artifactId>mybatis</artifactId>
+			<version>${mybatis.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.mybatis</groupId>
+			<artifactId>mybatis-spring</artifactId>
+			<version>${mybatis-spring.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.zaxxer</groupId>
+			<artifactId>HikariCP</artifactId>
+			<version>${HikariCP.version}</version>
+		</dependency>
+		<dependency>
 			<groupId>org.quartz-scheduler</groupId> 
 			<artifactId>quartz</artifactId> 
 			<version>${quartz.version}</version> 
@@ -90,13 +79,6 @@
 			<groupId>org.slf4j</groupId>
 			<artifactId>slf4j-api</artifactId>
 			<version>${slf4j.version}</version>
-		</dependency>
-		<dependency>
-			<!-- tests only: Spring 2.5 and iBATIS log through commons-logging until the Spring 7 step -->
-			<groupId>org.slf4j</groupId>
-			<artifactId>jcl-over-slf4j</artifactId>
-			<version>${slf4j.version}</version>
-			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>ch.qos.logback</groupId>
@@ -110,12 +92,6 @@
 			<artifactId>jaxb-runtime</artifactId>
 			<version>${jaxb-runtime.version}</version>
 			<scope>runtime</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework</groupId>
-			<artifactId>spring</artifactId>
-			<version>${spring.version}</version>
-			<type>jar</type>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework</groupId>
@@ -136,12 +112,6 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework</groupId>
-			<artifactId>spring-context-support</artifactId>
-			<version>${spring.version}</version>
-			<type>jar</type>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework</groupId>
 			<artifactId>spring-core</artifactId>
 			<version>${spring.version}</version>
 			<type>jar</type>
@@ -149,12 +119,6 @@
 		<dependency>
 			<groupId>org.springframework</groupId>
 			<artifactId>spring-jdbc</artifactId>
-			<version>${spring.version}</version>
-			<type>jar</type>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework</groupId>
-			<artifactId>spring-orm</artifactId>
 			<version>${spring.version}</version>
 			<type>jar</type>
 		</dependency>
@@ -180,10 +144,6 @@
 	</dependencies>
 	<build>
 		<resources>
-			<resource>
-				<directory>src/main/java</directory>
-				<includes><include>**/*.xml</include></includes>
-			</resource>
 			<resource>
 				<directory>src/resources</directory>
 			</resource>
