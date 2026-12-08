@@ -16,7 +16,6 @@
 		<bsf.version>2.3.0</bsf.version>
 		<bsh.version>2.0b1</bsh.version>
 		<bsh-bsf.version>1.2b7</bsh-bsf.version>
-		<commons-beanutils.version>1.7.0</commons-beanutils.version>
 		<commons-collections.version>3.2</commons-collections.version>
 		<commons-dbcp.version>1.2.1</commons-dbcp.version>
 		<commons-dbutils.version>1.1</commons-dbutils.version>
@@ -24,12 +23,12 @@
 		<commons-lang.version>2.3</commons-lang.version>
 		<commons-pool.version>1.3</commons-pool.version>
 		<ibatis.version>2.3.4.726</ibatis.version>
-		<log4j.version>1.2.14</log4j.version>
 		<mysql-connector-j.version>26.10.0</mysql-connector-j.version>
 		<opnmlJAXB.version>${project.version}</opnmlJAXB.version>
 		<quartz.version>1.8.6</quartz.version>					
 		<hoodox-commons.version>1.0.2</hoodox-commons.version>
-		<slf4j.version>1.6.6</slf4j.version>
+		<slf4j.version>2.0.20</slf4j.version>
+		<logback.version>1.6.8</logback.version>
 		<jaxb-impl.version>2.3.9</jaxb-impl.version>
 		<spring.version>2.5.6.SEC03</spring.version>
 		<testng.version>7.12.0</testng.version>
@@ -52,12 +51,6 @@
 			<artifactId>bsh-bsf</artifactId>
 			<version>${bsh-bsf.version}</version>
 		</dependency>						
-		<dependency>
-			<groupId>commons-beanutils</groupId>
-			<artifactId>commons-beanutils</artifactId>
-			<version>${commons-beanutils.version}</version>
-			<type>jar</type>
-		</dependency>		
 		<dependency>
 			<groupId>commons-collections</groupId>
 			<artifactId>commons-collections</artifactId>
@@ -117,12 +110,6 @@
 			<version>${activation.version}</version>
 		</dependency>
 		<dependency>
-			<groupId>log4j</groupId>
-			<artifactId>log4j</artifactId>
-			<version>${log4j.version}</version>
-			<type>jar</type>
-		</dependency>
-		<dependency>
 			<groupId>com.mysql</groupId>
 			<artifactId>mysql-connector-j</artifactId>
 			<version>${mysql-connector-j.version}</version>
@@ -139,9 +126,17 @@
 			<version>${slf4j.version}</version>
 		</dependency>
 		<dependency>
-		    <groupId>org.slf4j</groupId>
-		    <artifactId>slf4j-log4j12</artifactId>
-		    <version>${slf4j.version}</version>
+			<!-- tests only: Spring 2.5 and iBATIS log through commons-logging until the Spring 7 step -->
+			<groupId>org.slf4j</groupId>
+			<artifactId>jcl-over-slf4j</artifactId>
+			<version>${slf4j.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>ch.qos.logback</groupId>
+			<artifactId>logback-classic</artifactId>
+			<version>${logback.version}</version>
+			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<!-- JAXB runtime: no longer in the JDK since Java 11 -->
