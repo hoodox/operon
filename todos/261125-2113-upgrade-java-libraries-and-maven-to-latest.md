@@ -1,6 +1,6 @@
 # Plan: Upgrade Operon to OpenJDK 25 and the latest stable libraries, Maven plugins and Maven
 
-**Status:** IN PROGRESS / NEEDS RE-REVIEW
+**Status:** IN PROGRESS / RE-REVIEW DONE
 **Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
 **Review model:** opus, high
 
@@ -219,7 +219,7 @@ alpha, beta, milestone or release candidate; Java from the Adoptium API and Ubun
 | Expressions | `bsf` 2.3.0 + `bsh` 2.0b1 + `bsh-bsf` 1.2b7 | **`io.github.beanshell:bsh` 2.1.1** (user's decision 2026-11-26, Open question 1); `bsf` and `bsh-bsf` removed. Accepted behaviour differences listed in *Decisions*. BeanShell 3.0.0 final appeared on 2026-12-03: see Open question 4 |
 | commons | `commons-lang` 2.3 | **`commons-lang3` 3.22.0** |
 | Removed, unused | `commons-beanutils` 1.7.0, `commons-collections` 3.2, `commons-dbutils` 1.1, `commons-digester` 2.0, `xercesImpl` 2.7.1, `activation` 1.1 | none (steps 3 and 4) |
-| Tests | TestNG 5.8 `jdk15`, JUnit 3.8.1, surefire 2.4.3; `h2` 1.4.200 (Plan 1, `hoodox-commons` tests) | **TestNG 7.12.0**, **surefire 3.6.1**; `h2` **2.5.252** (the 28 `hoodox-commons` tests pass on it, run 2026-12-08); plugin tests on **JUnit Jupiter 6.1.3** |
+| Tests | TestNG 5.8 `jdk15`, JUnit 3.8.1, surefire 2.4.3; `h2` 1.4.200 (Plan 1, `hoodox-commons` tests) | **TestNG 7.12.0**, **surefire 3.6.1** (newest, checked 2026-12-09; runs TestNG through the JUnit Platform, so the `operon` tests are chosen by an include list in `operon/pom.xml` instead of the TestNG suite files, step 2); `h2` **2.5.252** (the 28 `hoodox-commons` tests pass on it, run 2026-12-08); plugin tests on **JUnit Jupiter 6.1.3** |
 | Maven plugins | compiler 3.13.0 / 2.5.1, others Maven defaults | **compiler 3.16.0**, **resources 3.5.0**, **jar 3.5.1**, **install 3.2.0**, **deploy 3.2.0**, **clean 3.5.0**, **enforcer 3.7.0**, **versions 2.26.0** |
 | Plugin module | `maven-plugin-api` 2.0, javadoc `@goal` tags, `plexus-utils` 1.5.15, harness 1.2 | **`maven-plugin-api` 3.10.2** (provided), **`maven-plugin-annotations` 3.16.0**, **`maven-plugin-plugin` 3.16.0**, **harness 3.5.1**, no plexus-utils |
 | Deploy | `wagon-ssh` 2.5 extension, `scp://mavenrepo.hoodox.com` | removed (the server is gone; nothing deploys anywhere) |
@@ -344,7 +344,8 @@ the release note (step 7 and step 9).
   `autoCommit` or `readOnly` property). Its pool size and wait time differ from commons-dbcp 1.2.1's defaults; that matters
   only when many transactions compete for connections, which this effort does not pursue (user, 2026-11-27).
 - **Tests stay on TestNG** (7.12.0): all real tests are TestNG; `AppTest` (JUnit 3, `assertTrue(true)`) is deleted. Only the Maven
-  plugin's harness test uses JUnit Jupiter.
+  plugin's harness test uses JUnit Jupiter. Surefire 3.6.1 runs both through the JUnit Platform; which `operon` tests run is set
+  by an include list in `operon/pom.xml` (*Code changes per step*, step 2), not by TestNG suite files.
 
 ### What the check showed (MyBatis 3 against iBATIS 2, on MySQL 9.7, 2026-12-08)
 
@@ -419,6 +420,114 @@ of type `OTHER`); they are kept as written because they state iBATIS 2's behavio
 
 `opnmlJAXB/pom.xml:16` (the `maven-compiler-plugin.version` property, 2.5.1) and `:26-35` (its `pluginManagement` pin, which
 cannot do `release`) are deleted.
+
+**Step 2, Surefire 3.6.1 and how the tests are chosen** (re-reviewed 2026-12-09). Surefire 3.6.x has one provider for every
+test framework: TestNG tests run on the JUnit Platform through the TestNG engine (`org.junit.support:testng-engine` 1.1.0,
+which Surefire adds by itself when TestNG is on the test class path; it needs TestNG 6.14.3 or newer, this plan uses 7.12.0).
+The JUnit Platform cannot read TestNG suite files, and 3.6.1 fails the build when `suiteXmlFiles` is set (Surefire's
+*What's new in 3.6.x* page: use `groups`, `includes`/`excludes` or a JUnit Platform suite class instead). So the two suite files
+`operon/src/test/resources/testng.xml` and `testng-db.xml` are replaced by an **explicit include list** in `operon/pom.xml`:
+the 6 classes of `testng.xml` in the normal build, and the 2 classes of `testng-db.xml` appended to that list by the `db-tests`
+profile. No test file changes, and no TestNG group is added.
+
+Why an explicit list and not Surefire's default includes or groups: the default includes (`**/Test*.java`, `**/*Test.java`,
+`**/*Tests.java`, `**/*TestCase.java`) would also pick up `CaseDaoCharacterizationTest` and `WorkflowEngineTest` in the normal
+build (they need the database), and the helper classes `OperonBaseTest`, `TestResource` and `TestResourceManager`; groups would
+mean editing every test class. With `<includes>` set, only the listed classes run. `hoodox-commons` (no suite file; its 3 TestNG
+classes are found by the default includes, as today) and the plugin module (JUnit Jupiter, already on the JUnit Platform with
+3.5.6) need no change beyond the version.
+
+`parent-pom/pom.xml:45-46` (as left by steps 0-11) — *Before:*
+
+```xml
+					<artifactId>maven-surefire-plugin</artifactId>
+					<version>3.5.6</version>
+```
+
+*After:*
+
+```xml
+					<artifactId>maven-surefire-plugin</artifactId>
+					<version>3.6.1</version>
+```
+
+`operon/pom.xml:156-160` (as left by steps 0-11) — *Before:*
+
+```xml
+					<!-- known baseline failures, see the plan's "Test results today" -->
+					<testFailureIgnore>true</testFailureIgnore>
+					<suiteXmlFiles>
+						<suiteXmlFile>${basedir}/src/test/resources/testng.xml</suiteXmlFile>
+					</suiteXmlFiles>
+```
+
+*After* (`testFailureIgnore` stays: the baseline failures must not stop the build):
+
+```xml
+					<!-- known baseline failures, see the plan's "Test results today" -->
+					<testFailureIgnore>true</testFailureIgnore>
+					<!-- the tests that run in every build; surefire 3.6 cannot read TestNG suite files -->
+					<includes>
+						<include>com/hoodox/operon/helper/jaxb/OpnmlJaxHelperTest.java</include>
+						<include>com/hoodox/operon/wfnet/CaseTypeManagerTest.java</include>
+						<include>com/hoodox/operon/helper/bsf/BsfExpressionEvaluatorCharacterizationTest.java</include>
+						<include>com/hoodox/operon/quartz/QuartzSchedulingCharacterizationTest.java</include>
+						<include>com/hoodox/operon/helper/jaxb/JaxbRoundTripCharacterizationTest.java</include>
+						<include>com/hoodox/operon/helper/jaxb/WopedJaxbMergeHelperTest.java</include>
+					</includes>
+```
+
+`operon/pom.xml:174-177` (the `db-tests` profile) — *Before:*
+
+```xml
+							<suiteXmlFiles combine.self="override">
+								<suiteXmlFile>${basedir}/src/test/resources/testng.xml</suiteXmlFile>
+								<suiteXmlFile>${basedir}/src/test/resources/testng-db.xml</suiteXmlFile>
+							</suiteXmlFiles>
+```
+
+*After* (`combine.children="append"` adds the two classes to the list above instead of replacing it):
+
+```xml
+							<!-- adds the tests that need the MySQL database to the list above -->
+							<includes combine.children="append">
+								<include>com/hoodox/operon/persistence/CaseDaoCharacterizationTest.java</include>
+								<include>com/hoodox/operon/workflow/WorkflowEngineTest.java</include>
+							</includes>
+```
+
+`operon/src/test/resources/testng.xml` and `operon/src/test/resources/testng-db.xml` are deleted (nothing else refers to them).
+
+What changes in the reports, and what does not (checked 2026-12-09, below):
+- **Same tests, same results.** Each build runs exactly the same test methods as with 3.5.6, and each passes or fails as
+  before, with the same exception type (normal build: hoodox-commons 28, operon 59, plugin 1; `-Pdb-tests`: operon 85).
+- **Failures and errors are counted apart.** The TestNG provider of 3.5.x counted every failed test as a *failure*; the JUnit
+  Platform counts a failed assertion as a *failure* and any other exception as an *error*. So the 2 baseline failures show as
+  `Failures: 1, Errors: 1` (`OpnmlJaxHelperTest.testCleanupWoped_OR_Split_forOperon` is an `AssertionError`;
+  `CaseTypeManagerTest.testLoadCaseTypeManager` a `ClassCastException`), and with `-Pdb-tests` the 7 show as
+  `Failures: 1, Errors: 6` (the 5 `WorkflowEngineTest` tests end in a `BaseSystemException` caused by the `ClassCastException`).
+  The `.txt` report marks those tests `<<< ERROR!` instead of `<<< FAILURE!`.
+- **One report per class.** `surefire-reports/TestSuite.txt` and `TEST-TestSuite.xml` are gone; each class has
+  `<class name>.txt` and `TEST-<class name>.xml`. TestNG's own HTML/XML reports (`testng-results.xml`, `index.html`,
+  `emailable-report.html`, `testng-failed.xml`) are no longer written; nothing in this plan reads them.
+- **Data-provider runs are named differently.** The 12 runs of `JaxbRoundTripCharacterizationTest.roundTripGivesTheSameDocument`
+  are reported as `roundTripGivesTheSameDocument(java.lang.String, java.lang.String)[0]` ... `[11]` instead of
+  `roundTripGivesTheSameDocument[<file>, <package>](1)` ... `(12)`; the data provider is a fixed array, so run `[i]` is the
+  same file as run `(i+1)`.
+- **Class order** is not fixed by a suite file any more. The results do not depend on it: `CaseDaoCharacterizationTest` empties
+  the `operon_*` tables before and after it runs, `WorkflowEngineTest` stops while building the engine, and the other classes do
+  not use the database (checked with Surefire's default order and with `-Dsurefire.runOrder=reversealphabetical`: same results).
+- **Test JVM class path.** Surefire adds the TestNG engine with its own dependencies after the project's jars: besides the JUnit
+  Platform 1.14.4 jars it brings `jcommander` 1.72 and `org.apache-extras.beanshell:bsh` 2.0b6 (dependencies of the TestNG
+  6.14.3 the engine is built against; Surefire drops that TestNG jar but keeps the other two). They are in the test JVM only,
+  never in a jar Operon ships or in `dependency:tree`, and they come *after* `bsh` 2.1.1, so every BeanShell class 2.1.1 has is
+  loaded from 2.1.1. The 10 classes only 2.0b6 has (`bsh.ClassGeneratorImpl`, `bsh.ReflectManager`,
+  `bsh.reflect.ReflectManagerImpl`, `bsh.collection.*`, `bsh.BshIterator`, with inner classes) are not named anywhere in 2.1.1, so
+  they are never loaded; the expression test's `d1`-`d4` 2.1.1 results prove 2.1.1 is what runs. The expression test's own class
+  loader (it skips class path entries whose file name starts with `testng` or `surefire`) works unchanged: it now also skips
+  `testng-engine-1.1.0.jar`, and the JUnit Platform jars it keeps are harmless. Declaring the engine as a Surefire plugin
+  dependency to drop those two jars does not work (3.6.1 then finds no engine); declaring it as a project test dependency does,
+  but brings JUnit Platform 1.7.2 instead, so this plan leaves Surefire's default.
 
 **Step 5, `opnmlJAXB/xsd/operonml_binding.xjb:1`** (same for `OperonRegistry_binding.xjb:1`) — *Before:*
 
@@ -947,7 +1056,9 @@ commands.)
    - edit: `parent-pom/pom.xml` — `pluginManagement` with every plugin version from the table; `maven-enforcer-plugin` 3.7.0
      `requireJavaVersion [25,)` and `requireMavenVersion [3.10.2,)`
    - check: the Plan 1 build (still `source/target 1.8`) is green on JDK 25; if javac 25 refuses 8, go straight to step 2
-1. Characterization tests, on today's libraries (they must pass *before* any upgrade; later steps may only change their imports)
+1. Characterization tests, on today's libraries (they must pass *before* any upgrade; later steps may only change their imports).
+   The classes are listed in the TestNG suite files `testng.xml` / `testng-db.xml`, which Surefire 2.4.3 reads; step 2 replaces
+   both files with the same classes in an include list in `operon/pom.xml` (Surefire 3.6.1 cannot read suite files)
    - new: `operon/src/test/java/com/hoodox/operon/persistence/CaseDaoCharacterizationTest.java`, listed in
      `operon/src/test/resources/testng-db.xml` (so it runs with `-Pdb-tests` against the MySQL 9.7 service, on a freshly reset
      database: the start-up finders return every matching row in the database). It loads only
@@ -1024,7 +1135,15 @@ commands.)
        throws `NullPointerException`, today and after step 7 (Operon's own `value.getClass()` call, not a BeanShell difference)
      - no later step changes any assertion except step 7's switch of `d1`, `d2` and `d3` to the 2.1.1 results above
 2. Java 25 and test tooling
-   - edit: `parent-pom/pom.xml` — compiler 3.16.0 `release 25` (see Approach); surefire 3.6.1 (property `:45`)
+   - edit: `parent-pom/pom.xml` — compiler 3.16.0 `release 25` (see Approach); surefire 3.6.1 (`pluginManagement`, `:46`)
+   - edit: `operon/pom.xml` — surefire `<suiteXmlFiles>` → `<includes>` with the 6 classes of `testng.xml`; in the `db-tests`
+     profile `<suiteXmlFiles combine.self="override">` → `<includes combine.children="append">` with the 2 classes of
+     `testng-db.xml`; `testFailureIgnore` stays (see Approach, *Code changes per step*, step 2, for both snippets)
+   - delete: `operon/src/test/resources/testng.xml`, `operon/src/test/resources/testng-db.xml`
+   - check: the lists of executed test methods are identical to the ones before the Surefire change, in both builds (see
+     *Verification*, *Same tests before and after the Surefire change*)
+   - on the branch where steps 0-11 are already committed with surefire 3.5.6, the three Surefire tasks above are one more
+     commit on top (`parent-pom/pom.xml`, `operon/pom.xml`, the two deleted suite files); then run the whole *Verification*
    - edit: `opnmlJAXB/pom.xml` — delete its compiler 2.5.1 pin (`:16`, `:26-35`)
    - edit: `operon/pom.xml`, `hoodox-commons/pom.xml` — TestNG 7.12.0, no `jdk15` classifier; remove JUnit 3.8.1; `h2` 2.5.252
      (`hoodox-commons`); `operon`'s own surefire property 2.4.3 removed (it takes the parent's)
@@ -1138,8 +1257,75 @@ original tests give the baseline of Plan 1 → *Test results today*, and with `-
 ```bash
 ./mvnw -B clean install
 scripts/operon-mysql.sh reset && ./mvnw -B -Pdb-tests -pl operon verify
-grep -E "Tests run|<<< FAILURE|Caused by: java.lang.ClassCastException" operon/target/surefire-reports/*.txt | sort | uniq -c
+grep -hE "^Tests run|<<< (FAILURE|ERROR)!|^Caused by: java.lang.ClassCastException" operon/target/surefire-reports/*.txt \
+  | sed -E 's/ -- Time elapsed: [0-9.]+ s//; s/, Time elapsed: [0-9.]+ s//' | sort | uniq -c
 ```
+
+With Surefire 3.6.1 (step 2 on), on the finished branch, the last command after the `-Pdb-tests` run prints exactly (one
+report per class; a failed assertion is a failure, any other exception an error, see Approach, *Code changes per step*, step 2):
+
+```text
+      5 Caused by: java.lang.ClassCastException: class com.hoodox.operon.jaxb.opnml.TransitionType cannot be cast to class com.hoodox.operon.jaxb.opnml.PlaceType (com.hoodox.operon.jaxb.opnml.TransitionType and com.hoodox.operon.jaxb.opnml.PlaceType are in unnamed module of loader 'app')
+      1 Tests run: 1, Failures: 0, Errors: 0, Skipped: 0 -- in com.hoodox.operon.helper.jaxb.WopedJaxbMergeHelperTest
+      1 Tests run: 1, Failures: 0, Errors: 1, Skipped: 0 <<< FAILURE! -- in com.hoodox.operon.wfnet.CaseTypeManagerTest
+      1 Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 -- in com.hoodox.operon.quartz.QuartzSchedulingCharacterizationTest
+      1 Tests run: 15, Failures: 0, Errors: 0, Skipped: 0 -- in com.hoodox.operon.helper.jaxb.JaxbRoundTripCharacterizationTest
+      1 Tests run: 21, Failures: 0, Errors: 0, Skipped: 0 -- in com.hoodox.operon.persistence.CaseDaoCharacterizationTest
+      1 Tests run: 24, Failures: 0, Errors: 0, Skipped: 0 -- in com.hoodox.operon.helper.bsf.BsfExpressionEvaluatorCharacterizationTest
+      1 Tests run: 5, Failures: 0, Errors: 5, Skipped: 0 <<< FAILURE! -- in com.hoodox.operon.workflow.WorkflowEngineTest
+      1 Tests run: 8, Failures: 1, Errors: 0, Skipped: 0 <<< FAILURE! -- in com.hoodox.operon.helper.jaxb.OpnmlJaxHelperTest
+      1 com.hoodox.operon.helper.jaxb.OpnmlJaxHelperTest.testCleanupWoped_OR_Split_forOperon <<< FAILURE!
+      1 com.hoodox.operon.wfnet.CaseTypeManagerTest.testLoadCaseTypeManager <<< ERROR!
+      1 com.hoodox.operon.workflow.WorkflowEngineTest.testCancelCase <<< ERROR!
+      1 com.hoodox.operon.workflow.WorkflowEngineTest.testOpenCase <<< ERROR!
+      1 com.hoodox.operon.workflow.WorkflowEngineTest.testOpenCaseCancelOrderRoute <<< ERROR!
+      1 com.hoodox.operon.workflow.WorkflowEngineTest.testOpenCaseDifferentRoute <<< ERROR!
+      1 com.hoodox.operon.workflow.WorkflowEngineTest.testSuspendAndResumeCase <<< ERROR!
+```
+
+and the build summaries are: normal build `Tests run: 28, Failures: 0, Errors: 0, Skipped: 0` (hoodox-commons),
+`Tests run: 59, Failures: 1, Errors: 1, Skipped: 0` (operon), `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` (plugin);
+`-Pdb-tests` build `Tests run: 85, Failures: 1, Errors: 6, Skipped: 0`. (With Surefire 3.5.6 the same tests gave
+`Tests run: 59, Failures: 2, Errors: 0` and `Tests run: 85, Failures: 7, Errors: 0` in one `TestSuite.txt`.)
+
+**Same tests before and after the Surefire change** (step 2, run once when the include list replaces the suite files). Build
+the commit before the Surefire change (Surefire 3.5.6, suite files) and the commit after it, each in its own scratch copy
+(`git archive <commit> | tar -x -C <empty folder>`) with its own local Maven repository (`-Dmaven.repo.local=...`), and in
+each run `./mvnw -B clean install`, save the list below, then `scripts/operon-mysql.sh reset && ./mvnw -B -Pdb-tests -pl operon
+verify` and save the list again (`grep '^operon '` only, as `-pl operon` leaves the other modules' reports from the first
+build). The list gives one line per executed test method, with data-provider runs numbered from 0 and "failure" and "error"
+both written as `NOT-PASSED <exception type>`, so the two Surefire versions can be compared:
+
+```bash
+cat > /tmp/executed_tests.py <<'EOF'
+import glob, re, sys, xml.etree.ElementTree as ET
+rows = []
+for f in glob.glob(sys.argv[1] + '/*/target/surefire-reports/TEST-*.xml'):
+    module = f.split('/')[-4]
+    for tc in ET.parse(f).getroot().iter('testcase'):
+        name = tc.get('name')
+        m = re.match(r'^(\w+)\[.*\]\((\d+)\)$', name)    # surefire 3.5.x data-provider run: method[args](n), n from 1
+        if m:
+            name = '%s[%d]' % (m.group(1), int(m.group(2)) - 1)
+        m = re.match(r'^(\w+)\(.*\)\[(\d+)\]$', name)    # surefire 3.6.x data-provider run: method(types)[i], i from 0
+        if m:
+            name = '%s[%d]' % (m.group(1), int(m.group(2)))
+        bad = [e for e in tc if e.tag in ('failure', 'error', 'skipped')]
+        result = 'PASS' if not bad else 'SKIPPED' if bad[0].tag == 'skipped' else 'NOT-PASSED ' + (bad[0].get('type') or '')
+        rows.append('%s | %s#%s | %s' % (module, tc.get('classname'), name, result))
+print('\n'.join(sorted(rows)))
+EOF
+python3 -I /tmp/executed_tests.py <copy> > normal.txt                              # after ./mvnw -B clean install
+python3 -I /tmp/executed_tests.py <copy> | grep '^operon ' > db.txt               # after the -Pdb-tests run
+diff <before copy's normal.txt> <after copy's normal.txt>    # prints nothing
+diff <before copy's db.txt> <after copy's db.txt>            # prints nothing
+```
+
+Expected: both `diff`s print nothing; `normal.txt` has 88 lines (hoodox-commons 28, maven-operon-woped-merge-plugin 1, operon
+59), `db.txt` 85; the lines that are not `PASS` are exactly `OpnmlJaxHelperTest#testCleanupWoped_OR_Split_forOperon`
+(`NOT-PASSED java.lang.AssertionError`), `CaseTypeManagerTest#testLoadCaseTypeManager` (`NOT-PASSED java.lang.ClassCastException`)
+and, in `db.txt` only, the 5 `WorkflowEngineTest` methods (`NOT-PASSED com.hoodox.commons.exceptions.BaseSystemException`); no
+`SKIPPED`. No `WARNING` line from Surefire about an ignored or unsupported parameter.
 
 At the end:
 
@@ -1152,9 +1338,12 @@ grep -rnE "javax\.xml\.bind|com\.ibatis|org\.apache\.log4j|org\.apache\.commons\
   --include=*.java --include=*.xml --exclude-dir=documents --exclude-dir=target --exclude-dir=todos .
 ./mvnw -B dependency:tree | grep -E "ibatis|log4j:log4j|commons-dbcp|commons-lang:|jaxb-impl|testng.*jdk15|springframework:spring[a-z-]*:jar:2\.|bsf:bsf|bsh:bsh|bsh-bsf|postgresql"
 ./mvnw -B -pl operon dependency:tree | grep -E "bsf|bsh"   # exactly one line: io.github.beanshell:bsh:jar:2.1.1:compile
-grep -c "BsfExpressionEvaluatorCharacterizationTest" operon/src/test/resources/testng.xml   # 1
-grep -cE "JaxbRoundTripCharacterizationTest|QuartzSchedulingCharacterizationTest|WopedJaxbMergeHelperTest" operon/src/test/resources/testng.xml   # 3
-grep -c "CaseDaoCharacterizationTest" operon/src/test/resources/testng-db.xml   # 1
+grep -c "<include>" operon/pom.xml                                     # 8 (6 in the build, 2 in the db-tests profile)
+grep -c "BsfExpressionEvaluatorCharacterizationTest.java</include>" operon/pom.xml   # 1
+grep -cE "(JaxbRoundTripCharacterizationTest|QuartzSchedulingCharacterizationTest|WopedJaxbMergeHelperTest|OpnmlJaxHelperTest|CaseTypeManagerTest)\.java</include>" operon/pom.xml   # 5
+grep -cE "(CaseDaoCharacterizationTest|WorkflowEngineTest)\.java</include>" operon/pom.xml   # 2
+grep -rn "suiteXmlFile\|testng.xml\|testng-db.xml" --include=pom.xml . ; ls operon/src/test/resources/testng*.xml   # nothing; "No such file"
+ls operon/target/surefire-reports/*.txt | wc -l   # 8 after the -Pdb-tests run (one per class), no TestSuite.txt
 R=operon/src/resources/com/hoodox/operon/persistence/mybatis
 grep -c "order by assoc_case.CASE_ID, operon_task.TASK_ID" $R/CaseMapper.xml   # 8
 grep -c "databaseId" $R/CaseMapper.xml                                         # 0
@@ -1171,8 +1360,9 @@ grep -n "## Release notes" README.md
 
 Expected: `BUILD SUCCESS` for every module on both commands; class file major version 69; the two `grep`/`dependency:tree`
 checks print nothing (no BSF type in any source, no `bsf:bsf`, old `bsh:bsh` or `bsh:bsh-bsf` jar, no PostgreSQL driver); the
-`bsf|bsh` line is exactly `io.github.beanshell:bsh:jar:2.1.1:compile` (or the version Open question 4 settles); `testng.xml` lists
-the expression test once and the other three classes, `testng-db.xml` the DAO test; the expression characterization test runs and
+`bsf|bsh` line is exactly `io.github.beanshell:bsh:jar:2.1.1:compile` (or the version Open question 4 settles); `operon/pom.xml`
+includes the expression test once, the other five classes of the normal build and, in the `db-tests` profile, the DAO test and
+`WorkflowEngineTest` (8 `<include>` lines), and no pom names a suite file, which are deleted; the expression characterization test runs and
 passes with 0 failures and 0 skipped, with `d1`, `d2`, `d3` asserting the 2.1.1 results (1; 7; the 2.1.1 message) and every other
 method, `nullAttributeStillThrows` included, unchanged since step 1; `README.md` has both parts of the release note; the mapper
 keeps #0's 8 `order by` lines, has no `databaseId`, and its SQL text is `cb1e300`'s `Case.xml` with only the mechanical changes
@@ -1191,9 +1381,11 @@ offline, filled local repository);
 `ls .mvn` shows only `wrapper`; the plugin jar has `META-INF/maven/plugin.xml` generated from annotations (no "Deprecated extractor
 java-javadoc" warning) and `BasicOptionsTest` ran.
 
-With `-Pdb-tests` at the end: `Tests run` = 14 + the new characterization tests; failures = exactly the 7 of the baseline (the 2
-named non-database failures and the 5 `WorkflowEngineTest` ones, each with the `ClassCastException`); `CaseDaoCharacterizationTest`
-0 failures, 0 skipped. Then `scripts/operon-mysql.sh down`.
+With `-Pdb-tests` at the end: `Tests run: 85, Failures: 1, Errors: 6, Skipped: 0` (the 14 original tests, `WopedJaxbMergeHelperTest`'s 1
+and 70 characterization tests); the 7 tests that do not pass are exactly the 7 of the baseline (the 2 named non-database ones and the 5
+`WorkflowEngineTest` ones, each caused by the `ClassCastException`; Surefire 3.6.1 counts the `AssertionError` as a failure
+and the 6 others as errors, see the per-step expected output above); `CaseDaoCharacterizationTest` 0 failures, 0 errors,
+0 skipped. Then `scripts/operon-mysql.sh down`.
 
 Acceptance: all characterization tests written in step 1 pass unchanged (imports aside) at the end, except the three accepted-difference methods `d1`-`d3`, which assert the 2.1.1 results the user accepted; the 14 original
 TestNG tests give the same results as Plan 1's and #0's baseline; `WopedJaxbMergeHelperTest` passes, as today.
@@ -1235,6 +1427,14 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   change above.
 - **Guard expressions can run any Java** (BeanShell has no sandbox here, as today); net files must come from a trusted source.
   Unchanged by this plan.
+- **Surefire 3.6.1 chooses tests from a list in the pom.** A new test class in `operon` runs only once it is added to the
+  `<includes>` list (normal build) or to the `db-tests` profile's list; this is the same rule as adding it to a suite file
+  today. Dropping the list would let Surefire's default includes run the database tests in the normal build and change the
+  results. The report format changes (one report per class; failures and errors counted apart; `TestSuite.txt` and TestNG's
+  HTML reports gone): anything outside this plan that reads `TestSuite.txt` or `testng-results.xml` must read the per-class
+  reports instead (nothing in the repo does). The test JVM also gets `bsh` 2.0b6 and `jcommander` 1.72 from Surefire's TestNG
+  engine, after the project's own jars (test only; see Approach, step 2). Rollback: revert the one Surefire commit (back to
+  3.5.6 and the suite files).
 - Rollback: `git revert` per step; no data or deployed system is involved (the local MySQL container is reset by
   `scripts/operon-mysql.sh reset`).
 
@@ -1439,3 +1639,21 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   by explicit selection in the build (and/or TestNG groups). The set of tests that run in each build must stay exactly the same
   (normal build: hoodox-commons 28, operon 59 with the 2 baseline failures, plugin 1; `-Pdb-tests`: operon 85 with 7 failures).
   Re-review first, then build.
+- 2026-12-09 (operon): IN PROGRESS / RE-REVIEW DONE — Surefire 3.6.x re-reviewed by the owning team. Versions re-checked on
+  Maven Central: surefire 3.6.1 (newest), TestNG 7.12.0 (newest; the TestNG engine 1.1.0 that Surefire adds needs 6.14.3+), and
+  compiler 3.16.0, resources 3.5.0, jar 3.5.1, install 3.2.0, deploy 3.2.0, clean 3.5.0, enforcer 3.7.0, versions 2.26.0,
+  plugin-plugin 3.16.0, jaxb2 4.3.1, wrapper 3.3.4 still the newest. Design: the two TestNG suite files are deleted and the same
+  classes are listed as Surefire `<includes>` in `operon/pom.xml` (6 in the build, 2 appended by the `db-tests` profile); no
+  test file changes, `testFailureIgnore` stays (Approach, *Code changes per step*, step 2; Implementation step 2). Proven in two
+  scratch copies of the branch head (3.5.6 with suite files, and 3.6.1 with the include list), each with its own local Maven
+  repository, on JDK 25 against the MySQL 9.7 service (reset before each `-Pdb-tests` run, stopped afterwards): the lists of
+  executed test methods and their pass/fail results and exception types are identical, not just equal counts — normal build
+  88 methods (hoodox-commons 28, operon 59, plugin 1; the 2 baseline failures), `-Pdb-tests` 85 operon methods (the 2 plus the 5
+  `WorkflowEngineTest` tests); also identical with the class order reversed (`-Dsurefire.runOrder=reversealphabetical`). The
+  expression test alone (`-Dtest=BsfExpressionEvaluatorCharacterizationTest`) runs 24 and passes; the versions report then shows
+  only `bsh` 3.0.0 (Open question 4). What changes is reporting only: one report per class instead of `TestSuite.txt`, no TestNG
+  HTML reports, data-provider runs numbered `[0]`-`[11]`, and a non-assertion exception counted as an error (normal build
+  `Failures: 1, Errors: 1`, `-Pdb-tests` `Failures: 1, Errors: 6`). Found: Surefire's TestNG engine puts `bsh` 2.0b6 and
+  `jcommander` 1.72 on the test JVM class path after the project's jars (test only, harmless, recorded in Approach and Risks).
+  Updated: target table, *Decisions* (tests), Approach step 2 before/after, Implementation steps 1-2, Verification (per-step
+  expected output, final checks, `-Pdb-tests` counts, the same-tests check), Risks. Nothing in the repo built or changed.
