@@ -24,7 +24,7 @@ import org.testng.annotations.Test;
  * surefire 2.4.3) brings a BeanShell of its own that would otherwise be loaded in front of the
  * one the application ships, and would give other answers for d1 and d2 below.
  * <p>
- * The methods d1, d2 and d3 pin the three differences that come with the BeanShell library
+ * The methods d1, d2, d3 and d4 pin the four differences that come with the BeanShell library
  * itself; the comment on each says what it gives today.
  */
 public class BsfExpressionEvaluatorCharacterizationTest {
@@ -255,10 +255,13 @@ public class BsfExpressionEvaluatorCharacterizationTest {
 	}
 
 	//=========================================================
-	// The three differences that come with the BeanShell library
+	// The four differences that come with the BeanShell library
 	//=========================================================
 
-	/** D1: == between equal strings. Accepted difference of BeanShell 2.1.1: today (bsh 2.0b1 via BSF 2.3.0) 0, now 1. */
+	/**
+	 * D1: == between equal strings (and, the mirror, != between equal strings, see d4). Accepted difference of BeanShell
+	 * 2.1.1: today (bsh 2.0b1 via BSF 2.3.0) 0, now 1.
+	 */
 	@Test
 	public void d1StringEqualsOperator() throws Exception {
 		Assert.assertEquals(eval("status == \"APPROVED\"", "status", "APPROVED"), 1);
@@ -286,5 +289,19 @@ public class BsfExpressionEvaluatorCharacterizationTest {
 		Assert.assertTrue(message.startsWith("Error in the expression amount > 100 and flag : "), message);
 		Assert.assertTrue(message.contains("inline evaluation of"), message);
 		Assert.assertTrue(message.contains("Encountered \"and\""), message);
+	}
+
+	/**
+	 * D4: the operators &amp;, | and ^ between boolean values, and != between equal strings. Accepted difference of
+	 * BeanShell 2.1.1. Today (bsh 2.0b1 via BSF 2.3.0): <code>flag &amp; true</code>, <code>(amount &gt; 1) | off</code>
+	 * and <code>true ^ true</code> each give an EvaluationException, and <code>s != "x"</code> with s = "x" gives 1 (the
+	 * mirror of d1). Now: 1, 1, 0 and 0.
+	 */
+	@Test
+	public void d4BooleanBitOperatorsAndNotEqualsOnStrings() throws Exception {
+		Assert.assertEquals(eval("flag & true", "flag", Boolean.TRUE), 1);
+		Assert.assertEquals(eval("(amount > 1) | off", "amount", Integer.valueOf(150), "off", Boolean.FALSE), 1);
+		Assert.assertEquals(eval("true ^ true"), 0);
+		Assert.assertEquals(eval("s != \"x\"", "s", "x"), 0);
 	}
 }

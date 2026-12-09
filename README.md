@@ -60,14 +60,17 @@ from `TransitionType` to `PlaceType` while loading the sample net) and 2 tests t
 ### Guard expressions now run on BeanShell 2.1.1
 Guard expressions on out-arcs now run on BeanShell `io.github.beanshell:bsh` 2.1.1 instead of BSF 2.3.0 with BeanShell 2.0b1
 (which falls in the range of CVE-2016-2510). The `bsf:bsf` and `bsh:bsh-bsf` jars are no longer dependencies. Guards that are a
-bare Boolean attribute name, as in every net shipped with Operon, behave as before. Three things differ:
+bare Boolean attribute name, as in every net shipped with Operon, behave as before. Four things differ:
 1. `==` between equal strings is now true: `status == "APPROVED"` with a String attribute `status` = "APPROVED" used to be
-   false (arc not taken) and is now true (arc taken). Check any guard that compares strings with `==`.
+   false (arc not taken) and is now true (arc taken). `!=` flips the same way: `s != "x"` with `s` = "x" used to be true and is
+   now false. Check any guard that compares strings with `==` or `!=`.
 2. A method on a JDK object whose class is not public now works, e.g. `Collections.unmodifiableMap(m).get("k")`; it used to fail
    with an `EvaluationException`.
 3. The text of an `EvaluationException` after "Error in the expression <expr> : " is now BeanShell 2.1.1's own message (e.g.
    "In file: inline evaluation of: ..." instead of "BeanShell script error: Parse error ..."). The exception type, error code
    and prefix are unchanged.
+4. `&`, `|` and `^` between boolean values used to throw an `EvaluationException` ("unimplemented binary operator") and now give
+   a result, e.g. `flag & true` with `flag` = true is 1 and `true ^ true` is 0. Only a guard that fails today starts working.
 Unchanged: a guard attribute whose value is `null` still fails with a `NullPointerException`; guard expressions can still run any
 Java, so net files must come from a trusted source.
 
