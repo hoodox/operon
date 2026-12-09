@@ -1425,3 +1425,12 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   (2) the release notes omit changes hosts will notice (Quartz 2 scheduler type, no bundled log4j, removed transitive libraries,
   Spring XML forms, the pool class); (3) a chat quote in the notes (reworded). Being fixed: (2), (3) and small nits; (1) waits
   for the user's answer.
+- 2026-12-09 (operon): the user accepted the fourth BeanShell 2.1.1 difference found by the audit (the plan's step 7 required asking).
+  It has two parts: (a) `&`, `|` and `^` between boolean values throw `EvaluationException` today and give a result on 2.1.1
+  (for example `flag & true` gives 1, `(amount > 1) | off` gives 1, `true ^ true` gives 0), so only a guard that fails today starts
+  working; (b) `!=` between equal strings is the mirror of difference 1: `s != "x"` with `s` = "x" is 1 today and 0 on 2.1.1.
+  The plan's "three differences" are therefore four, everywhere they are listed (Approach, step 7, Decisions, the release notes).
+  To build: a `d4` test method in `BsfExpressionEvaluatorCharacterizationTest` (the pre-upgrade 2.0b1 results kept as comments,
+  as for `d1`-`d3`, and the 2.1.1 results asserted), and in the README release notes a fourth item for `&`/`|`/`^` and a mention
+  of `!=` under item 1. No adapter: the plan forbids undoing 2.1.1's behaviour.
+
