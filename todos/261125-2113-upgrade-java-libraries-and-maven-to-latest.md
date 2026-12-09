@@ -1657,3 +1657,16 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   `jcommander` 1.72 on the test JVM class path after the project's jars (test only, harmless, recorded in Approach and Risks).
   Updated: target table, *Decisions* (tests), Approach step 2 before/after, Implementation steps 1-2, Verification (per-step
   expected output, final checks, `-Pdb-tests` counts, the same-tests check), Risks. Nothing in the repo built or changed.
+- 2026-12-09 (operon): IN PROGRESS — Surefire 3.6.1 built (commit 162e25b, on top of 1d787b7): `parent-pom/pom.xml` surefire 3.6.1,
+  `operon/pom.xml` `<includes>` (6 classes; the `db-tests` profile appends 2 with `combine.children="append"`), `testng.xml` and
+  `testng-db.xml` deleted; no test file changed. Same tests before and after, compared method by method with the plan's script in
+  scratch copies of the previous commit (3.5.6, suite files) and of 162e25b, each with its own local Maven repository, JDK 25,
+  MySQL reset before each `-Pdb-tests` run and stopped afterwards: normal build 88 methods, `-Pdb-tests` 85 operon methods, both
+  `diff`s empty; not passed exactly as expected (`OpnmlJaxHelperTest#testCleanupWoped_OR_Split_forOperon` `AssertionError`,
+  `CaseTypeManagerTest#testLoadCaseTypeManager` `ClassCastException`, and in the database build the 5 `WorkflowEngineTest`
+  methods `BaseSystemException`); no `SKIPPED`, no Surefire `WARNING`. Summaries: hoodox-commons 28/0, operon `Tests run: 59,
+  Failures: 1, Errors: 1`, plugin 1; `-Pdb-tests` `Tests run: 85, Failures: 1, Errors: 6` (the `uniq -c` output of the plan's
+  report command matches the expected text; 8 per-class reports, no `TestSuite.txt`). The other final checks pass (class file
+  major version 69, forbidden-pattern and `dependency:tree` greps empty, `bsh` 2.1.1 only, 8 `<include>` lines and no suite
+  file, mapper checks and `norm` diff, 90 `Serializable` classes, `opnmlJAXB` builds offline with a dead proxy, expression test 24/24, versions
+  report only `bsh` 3.0.0). Not re-run for this commit: the merge plugin's `generate` smoke from two clones (nothing it uses changed).
