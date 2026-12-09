@@ -1438,6 +1438,11 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
 - Rollback: `git revert` per step; no data or deployed system is involved (the local MySQL container is reset by
   `scripts/operon-mysql.sh reset`).
 
+- **A renamed or moved test class drops out of the build silently** (found by the 2026-12-09 scoped audit): with Surefire 3.6.1 an
+  `<include>` that matches no class is ignored (a scratch rename gave 58 tests and BUILD SUCCESS), where a missing class in
+  `testng.xml` on 3.5.6 failed the build. Only the expected counts in Verification catch it. Keep those counts exact, and check the
+  executed-test list whenever a test class is renamed or moved.
+
 ## Open questions
 
 1. **Expression library — RESOLVED 2026-11-26: option (b), BeanShell 2.1.1** (the user chose to move to 2.1.1). The options
@@ -1670,3 +1675,13 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   major version 69, forbidden-pattern and `dependency:tree` greps empty, `bsh` 2.1.1 only, 8 `<include>` lines and no suite
   file, mapper checks and `norm` diff, 90 `Serializable` classes, `opnmlJAXB` builds offline with a dead proxy, expression test 24/24, versions
   report only `bsh` 3.0.0). Not re-run for this commit: the merge plugin's `generate` smoke from two clones (nothing it uses changed).
+- 2026-12-09 (operon): scoped audit (opus) of the changes since the first audit: the build, the tests and the Surefire change are
+  correct (identical executed-test lists before and after, in both builds; a fresh clone builds green). Found: (M2) a fifth
+  BeanShell 2.1.1 difference, `==` between a Boolean attribute and `Boolean.TRUE`/`FALSE` when the attribute is a separate
+  Boolean object (made with `new Boolean(true)` or read back by Java deserialization) gave 0 and now gives 1: for the user to
+  decide; (M1) the release note overstates difference 1: `==` still compares objects, a guard literal is now the same object as
+  an equal Java literal or constant, and strings made at run time still compare unequal; (L1) the README says Spring 7 no longer
+  reads the DTD form: it still does, only `singleton="true"` and `<ref local>` fail; (L2) release notes lack: the merge plugin now
+  needs Maven 3.10.2 and Java 25, the javax JAXB jars are no longer brought, `spring-context-support` and `spring-orm` are no
+  longer brought, `xml-apis` is gone; (L3) added to Risks; and README test-command nits. M1, L1, L2 and the nits are being fixed;
+  M2 waits for the user.
