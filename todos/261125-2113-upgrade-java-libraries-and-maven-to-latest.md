@@ -1,6 +1,6 @@
 # Plan: Upgrade Operon to OpenJDK 25 and the latest stable libraries, Maven plugins and Maven
 
-**Status:** IN PROGRESS
+**Status:** IN PROGRESS / NEEDS RE-REVIEW
 **Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
 **Review model:** opus, high
 
@@ -1433,4 +1433,9 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   To build: a `d4` test method in `BsfExpressionEvaluatorCharacterizationTest` (the pre-upgrade 2.0b1 results kept as comments,
   as for `d1`-`d3`, and the 2.1.1 results asserted), and in the README release notes a fourth item for `&`/`|`/`^` and a mention
   of `!=` under item 1. No adapter: the plan forbids undoing 2.1.1's behaviour.
-
+- 2026-12-09 (operon): IN PROGRESS / NEEDS RE-REVIEW — the user chose to move to Surefire 3.6.x, against the audit's and the
+  driver's recommendation to keep 3.5.6, so no library stays below its latest version except BeanShell (the user's earlier choice).
+  Surefire 3.6.x no longer reads TestNG suite files, so how tests are chosen changes: `testng.xml` and `testng-db.xml` are replaced
+  by explicit selection in the build (and/or TestNG groups). The set of tests that run in each build must stay exactly the same
+  (normal build: hoodox-commons 28, operon 59 with the 2 baseline failures, plugin 1; `-Pdb-tests`: operon 85 with 7 failures).
+  Re-review first, then build.
