@@ -46,14 +46,17 @@ The schema loads only on first start, so run `scripts/operon-db.sh reset` after 
 `operon/src/resources/META-INF/db/postgres/`. `reset` deletes all data in this database.
 
 Until [Plan 3](todos/261125-2112-convert-operon-from-mysql-to-postgres.md) is done, the database tests still run against the
-MySQL database above, not this one. With JDK 25 (see Building), start it with `scripts/operon-mysql.sh up`, then:
+MySQL database above, not this one. With JDK 25 (see Building), run `./mvnw -B clean install` once first (the next command builds
+only `operon` and takes the other modules from your local Maven repository), then:
 
     scripts/operon-mysql.sh reset
     ./mvnw -B -Pdb-tests -pl operon verify
 
-That run has 7 known failures, the baseline from before the upgrade: the 5 `WorkflowEngineTest` tests (a `ClassCastException`
-from `TransitionType` to `PlaceType` while loading the sample net) and 2 tests that need no database,
-`OpnmlJaxHelperTest.testCleanupWoped_OR_Split_forOperon` and `CaseTypeManagerTest.testLoadCaseTypeManager`. The other tests pass.
+`reset` starts the database. That run has 7 known failures, the baseline from before the upgrade, which Surefire reports as
+"Failures: 1, Errors: 6": the 5 `WorkflowEngineTest` tests (a `ClassCastException` from `TransitionType` to `PlaceType` while
+loading the sample net) and 2 tests that need no database, `OpnmlJaxHelperTest.testCleanupWoped_OR_Split_forOperon` (the
+failure) and `CaseTypeManagerTest.testLoadCaseTypeManager` (an error). The other tests pass. The normal build reports those 2
+as "Failures: 1, Errors: 1".
 
 ## Release notes
 
@@ -61,9 +64,12 @@ from `TransitionType` to `PlaceType` while loading the sample net) and 2 tests t
 Guard expressions on out-arcs now run on BeanShell `io.github.beanshell:bsh` 2.1.1 instead of BSF 2.3.0 with BeanShell 2.0b1
 (which falls in the range of CVE-2016-2510). The `bsf:bsf` and `bsh:bsh-bsf` jars are no longer dependencies. Guards that are a
 bare Boolean attribute name, as in every net shipped with Operon, behave as before. Four things differ:
-1. `==` between equal strings is now true: `status == "APPROVED"` with a String attribute `status` = "APPROVED" used to be
-   false (arc not taken) and is now true (arc taken). `!=` flips the same way: `s != "x"` with `s` = "x" used to be true and is
-   now false. Check any guard that compares strings with `==` or `!=`.
+1. `==` between strings still compares objects, not text, but BeanShell now shares one String object per literal text, as Java
+   does. So `status == "APPROVED"` with a String attribute `status` that holds a Java string literal, a constant or an interned
+   string used to be false (arc not taken) and is now true (arc taken); `s == String.valueOf("x")` and `"x" == "x"` flip the same
+   way. With a string made at run time, such as `new String("APPROVED")` or text read from a database or a form, it is false on
+   both versions. `!=` is the mirror: `s != "x"` with `s` = "x" (a literal) used to be true and is now false. Check any guard
+   that compares strings with `==` or `!=`, and use `.equals` instead.
 2. A method on a JDK object whose class is not public now works, e.g. `Collections.unmodifiableMap(m).get("k")`; it used to fail
    with an `EvaluationException`.
 3. The text of an `EvaluationException` after "Error in the expression <expr> : " is now BeanShell 2.1.1's own message (e.g.
@@ -83,9 +89,9 @@ Java, so net files must come from a trusted source.
   `sqlSessionFactory` property;
 - on the four `MySQLMaxValueIncrementer` beans set `useNewConnection` to `false` (Spring 5 and later default to `true`); `false`
   takes ids on the transaction's connection, as before.
-- move your Spring XML off the forms Spring 7 no longer reads: the `<!DOCTYPE beans ...>` DTD (use the `spring-beans` XSD root
-  element instead), the `singleton="true"` attribute (singleton is the default; otherwise `scope=`) and `<ref local="x"/>` (use
-  `<ref bean="x"/>` or the `ref="x"` attribute);
+- change the Spring XML forms Spring 7 rejects: the `singleton="true"` attribute (singleton is the default; otherwise `scope=`)
+  and `<ref local="x"/>` (use `<ref bean="x"/>` or the `ref="x"` attribute) both fail to load, with either the DTD or the XSD
+  header. Spring 7 still reads the `<!DOCTYPE beans ...>` DTD header, but the `spring-beans` XSD root element is the one to use;
 - replace `org.apache.commons.dbcp.BasicDataSource`, which Operon no longer brings, with another connection pool. Operon's own
   test wiring uses HikariCP (`com.zaxxer.hikari.HikariDataSource`, which is a dependency of Operon).
 Errors from the database are still Spring `DataAccessException`s of the same types, with the same SQL error code, but their
@@ -98,5 +104,11 @@ Also visible to a host:
   your application needs its own SLF4J 2 backend (the tests use Logback).
 - These libraries are no longer dependencies of Operon, so add any you use yourself: commons-lang 2 (Operon now uses
   commons-lang3), commons-collections, commons-dbcp, commons-pool, commons-beanutils, commons-digester, commons-dbutils, Xerces,
-  `javax.activation` (JAXB now brings `jakarta.activation`), iBATIS and the monolithic Spring 2 `spring` jar (Operon now uses the
-  Spring 7 modules `spring-context`, `spring-jdbc` and others).
+  `javax.activation` (JAXB now brings `jakarta.activation`), `xml-apis` (it came with commons-dbcp), iBATIS and the Spring 2
+  jars `spring`, `spring-context-support` and `spring-orm` (Operon now uses the Spring 7 modules `spring-context`, `spring-jdbc`
+  and others).
+- The JAXB jars changed from `javax` to `jakarta`: `javax.xml.bind:jaxb-api` 2.1, `com.sun.xml.bind:jaxb-impl` 2.3.9 and
+  `jakarta.xml.bind-api` 2.3.3 are no longer brought; Operon now brings `jakarta.xml.bind-api` 4.0.6 and
+  `org.glassfish.jaxb:jaxb-runtime` 4.0.9. `OpnmlJAXBHelper` and the generated classes use `jakarta.xml.bind` types.
+- The merge plugin (`maven-operon-woped-merge-plugin`) now requires Maven 3.10.2 and Java 25 (its `plugin.xml` said Maven 2.0 and
+  Java 1.8).

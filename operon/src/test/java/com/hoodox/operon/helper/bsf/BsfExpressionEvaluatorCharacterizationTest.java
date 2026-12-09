@@ -259,8 +259,12 @@ public class BsfExpressionEvaluatorCharacterizationTest {
 	//=========================================================
 
 	/**
-	 * D1: == between equal strings (and, the mirror, != between equal strings, see d4). Accepted difference of BeanShell
-	 * 2.1.1: today (bsh 2.0b1 via BSF 2.3.0) 0, now 1.
+	 * D1: == between strings still compares objects, not text, but BeanShell 2.1.1 shares one String object per literal text,
+	 * as Java does. So == between an attribute that holds a Java string literal (here "APPROVED", the same object as the
+	 * literal in the expression) and the literal flips; the same for s == String.valueOf("x") and "x" == "x", and != is the
+	 * mirror (see d4). A string made at run time, such as new String("APPROVED") or text read from a database, is a
+	 * different object and gives 0 on both versions. Accepted difference of BeanShell 2.1.1: today (bsh 2.0b1 via BSF
+	 * 2.3.0) 0, now 1.
 	 */
 	@Test
 	public void d1StringEqualsOperator() throws Exception {
