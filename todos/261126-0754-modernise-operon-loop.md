@@ -116,3 +116,4 @@ depends on is DONE.)
 - 2026-12-09 (operon): the user accepted #4's fourth BeanShell 2.1.1 difference (boolean `&`, `|`, `^` now work; `!=` on equal strings flips like `==`). A test method and two release-note lines are being added. Next to the user: the surefire version choice, then the small questions, then push.
 - 2026-12-09 (operon): the user chose Surefire 3.6.x over keeping 3.5.6. #4 is `IN PROGRESS / NEEDS RE-REVIEW` until the new way of choosing tests is planned and proved; then a builder applies it and a narrow audit checks it. Nothing pushed.
 - 2026-12-09 (operon): #4's scoped re-audit: code, tests and build fine; one more BeanShell 2.1.1 difference (boolean `==` with `Boolean.TRUE` on separate Boolean objects) is for the user; README wording fixes in progress. Not pushed.
+- 2026-12-10 (operon): the user accepted #4's fifth BeanShell 2.1.1 difference; test and release-note line being added. Then the remaining small choices, one at a time, then push.

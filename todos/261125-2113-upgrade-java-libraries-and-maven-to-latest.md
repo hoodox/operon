@@ -1685,3 +1685,9 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   needs Maven 3.10.2 and Java 25, the javax JAXB jars are no longer brought, `spring-context-support` and `spring-orm` are no
   longer brought, `xml-apis` is gone; (L3) added to Risks; and README test-command nits. M1, L1, L2 and the nits are being fixed;
   M2 waits for the user.
+- 2026-12-10 (operon): the user accepted the fifth BeanShell 2.1.1 difference (finding M2 of the scoped audit): `==` between a
+  Boolean attribute and `Boolean.TRUE`/`Boolean.FALSE`/`Boolean.valueOf(..)`, when the attribute is a separate Boolean object
+  (made with `new Boolean(true)`, or read back by Java deserialization), gave 0 on 2.0b1 and gives 1 on 2.1.1 (`a == Boolean.TRUE`
+  with `a = new Boolean(true)`); with the shared `Boolean.TRUE` it is 1 on both, so only a guard that is false today for a true
+  value changes. The plan's differences are therefore five, everywhere they are listed. To build: a `d5` test method in
+  `BsfExpressionEvaluatorCharacterizationTest` and a fifth item in the README release notes. No adapter.
