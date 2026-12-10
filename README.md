@@ -63,7 +63,7 @@ as "Failures: 1, Errors: 1".
 ### Guard expressions now run on BeanShell 2.1.1
 Guard expressions on out-arcs now run on BeanShell `io.github.beanshell:bsh` 2.1.1 instead of BSF 2.3.0 with BeanShell 2.0b1
 (which falls in the range of CVE-2016-2510). The `bsf:bsf` and `bsh:bsh-bsf` jars are no longer dependencies. Guards that are a
-bare Boolean attribute name, as in every net shipped with Operon, behave as before. Four things differ:
+bare Boolean attribute name, as in every net shipped with Operon, behave as before. Five things differ:
 1. `==` between strings still compares objects, not text, but BeanShell now shares one String object per literal text, as Java
    does. So `status == "APPROVED"` with a String attribute `status` that holds a Java string literal, a constant or an interned
    string used to be false (arc not taken) and is now true (arc taken); `s == String.valueOf("x")` and `"x" == "x"` flip the same
@@ -77,6 +77,10 @@ bare Boolean attribute name, as in every net shipped with Operon, behave as befo
    and prefix are unchanged.
 4. `&`, `|` and `^` between boolean values used to throw an `EvaluationException` ("unimplemented binary operator") and now give
    a result, e.g. `flag & true` with `flag` = true is 1 and `true ^ true` is 0. Only a guard that fails today starts working.
+5. `==` between two separate Boolean objects that hold the same value is now true. With an attribute `a` made with
+   `new Boolean(true)`, or read back by Java deserialization, `a == Boolean.TRUE` used to be false (arc not taken) and is now
+   true (arc taken); the same goes for `Boolean.FALSE` and `Boolean.valueOf(..)`. Nothing changes when `a` is the shared
+   `Boolean.TRUE` or `Boolean.FALSE` (what autoboxing gives), or for guards such as `a`, `a == true` or `a != Boolean.TRUE`.
 Unchanged: a guard attribute whose value is `null` still fails with a `NullPointerException`; guard expressions can still run any
 Java, so net files must come from a trusted source.
 

@@ -24,7 +24,7 @@ import org.testng.annotations.Test;
  * surefire 2.4.3) brings a BeanShell of its own that would otherwise be loaded in front of the
  * one the application ships, and would give other answers for d1 and d2 below.
  * <p>
- * The methods d1, d2, d3 and d4 pin the four differences that come with the BeanShell library
+ * The methods d1, d2, d3, d4 and d5 pin the five differences that come with the BeanShell library
  * itself; the comment on each says what it gives today.
  */
 public class BsfExpressionEvaluatorCharacterizationTest {
@@ -255,7 +255,7 @@ public class BsfExpressionEvaluatorCharacterizationTest {
 	}
 
 	//=========================================================
-	// The four differences that come with the BeanShell library
+	// The five differences that come with the BeanShell library
 	//=========================================================
 
 	/**
@@ -307,5 +307,21 @@ public class BsfExpressionEvaluatorCharacterizationTest {
 		Assert.assertEquals(eval("(amount > 1) | off", "amount", Integer.valueOf(150), "off", Boolean.FALSE), 1);
 		Assert.assertEquals(eval("true ^ true"), 0);
 		Assert.assertEquals(eval("s != \"x\"", "s", "x"), 0);
+	}
+
+	/**
+	 * D5: == between a Boolean attribute that is an object of its own (made with new Boolean(..), or read back by Java
+	 * deserialization) and Boolean.TRUE, Boolean.FALSE or Boolean.valueOf(..) of the same value. Accepted difference of
+	 * BeanShell 2.1.1: today (bsh 2.0b1 via BSF 2.3.0) 0, now 1. With the shared Boolean.TRUE (the last assertion) it is
+	 * 1 on both.
+	 */
+	@Test
+	@SuppressWarnings({ "deprecation", "removal" }) // new Boolean(..) is the point: an object other than the shared one
+	public void d5SeparateBooleanObjectEqualsOperator() throws Exception {
+		Assert.assertEquals(eval("a == Boolean.TRUE", "a", new Boolean(true)), 1);
+		Assert.assertEquals(eval("a == Boolean.FALSE", "a", new Boolean(false)), 1);
+		Assert.assertEquals(eval("a == Boolean.valueOf(true)", "a", new Boolean(true)), 1);
+		// control: the shared object, the same today and now
+		Assert.assertEquals(eval("a == Boolean.TRUE", "a", Boolean.TRUE), 1);
 	}
 }
