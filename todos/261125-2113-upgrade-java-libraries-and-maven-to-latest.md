@@ -1691,3 +1691,4 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   with `a = new Boolean(true)`); with the shared `Boolean.TRUE` it is 1 on both, so only a guard that is false today for a true
   value changes. The plan's differences are therefore five, everywhere they are listed. To build: a `d5` test method in
   `BsfExpressionEvaluatorCharacterizationTest` and a fifth item in the README release notes. No adapter.
+- 2026-12-10 (operon): built as `b6b2a87` (test `d5`, README item 5; normal build 60 tests, database run 86, same known failures). Correction to the note above: the change is not only for a true value; `==` between two separate Boolean objects holding the same value is now true, so `a == Boolean.FALSE` with `a = new Boolean(false)` also flips from false to true.
