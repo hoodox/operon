@@ -216,7 +216,7 @@ alpha, beta, milestone or release candidate; Java from the Adoptium API and Ubun
 | Scheduler | Quartz 1.8.6 | **Quartz 2.5.2** |
 | Logging | log4j 1.2.14 + `slf4j-log4j12` 1.6.6 (Plan 1) | **slf4j-api 2.0.20**; tests: **logback-classic 1.6.8**; Spring 7 brings `commons-logging` 1.3.5, which logs to SLF4J by itself |
 | XML binding | `javax.xml.bind:jaxb-api` 2.1 + `jaxb-impl` 2.3.9 (Plan 1); `jaxb2-maven-plugin` 1.5 | **`jakarta.xml.bind-api` 4.0.6** + **`org.glassfish.jaxb:jaxb-runtime` 4.0.9**; **`org.codehaus.mojo:jaxb2-maven-plugin` 4.3.1** (same xjc 4.0.9 as 4.3.0, which the step 5 checks used) |
-| Expressions | `bsf` 2.3.0 + `bsh` 2.0b1 + `bsh-bsf` 1.2b7 | **`io.github.beanshell:bsh` 2.1.1** (user's decision 2026-11-26, Open question 1); `bsf` and `bsh-bsf` removed. Accepted behaviour differences listed in *Decisions*. BeanShell 3.0.0 final appeared on 2026-12-03: see Open question 4 |
+| Expressions | `bsf` 2.3.0 + `bsh` 2.0b1 + `bsh-bsf` 1.2b7 | **`io.github.beanshell:bsh` 2.1.1** (user's decision 2026-11-26, Open question 1); `bsf` and `bsh-bsf` removed. Behaviour differences listed in *Decisions*. BeanShell 3.0.0 is newer, but the plan stays on 2.1.1 (Open question 4) |
 | commons | `commons-lang` 2.3 | **`commons-lang3` 3.22.0** |
 | Removed, unused | `commons-beanutils` 1.7.0, `commons-collections` 3.2, `commons-dbutils` 1.1, `commons-digester` 2.0, `xercesImpl` 2.7.1, `activation` 1.1 | none (steps 3 and 4) |
 | Tests | TestNG 5.8 `jdk15`, JUnit 3.8.1, surefire 2.4.3; `h2` 1.4.200 (Plan 1, `hoodox-commons` tests) | **TestNG 7.12.0**, **surefire 3.6.1** (newest, checked 2026-12-09; runs TestNG through the JUnit Platform, so the `operon` tests are chosen by an include list in `operon/pom.xml` instead of the TestNG suite files, step 2); `h2` **2.5.252** (the 28 `hoodox-commons` tests pass on it, run 2026-12-08); plugin tests on **JUnit Jupiter 6.1.3** |
@@ -280,7 +280,7 @@ the release note (step 7 and step 9).
   | `org.apache-extras.beanshell:bsh` | 2.0b6 | beta, security-only release 2016-02, metadata last updated 2016-02-18 | none for 2.0b6 (fixes CVE-2016-2510) | class files Java 5; Apache-2.0 |
   | `io.github.beanshell:bsh` | **2.1.1** (stable) | final 2.x release (GitHub 2022-12-02; file on Central dated 2026-09-24): 2.0b6 plus backports, "no other work will be done on the 2.x branch" | none (OSV, GHSA, NVD) | class files Java 6; Apache-2.0 |
   | `io.github.beanshell:bsh` | 3.0.0RC3 | release candidate 2026-11-05 (b1 2026-09-23, RC1 10-12, RC2 10-20) | none (OSV, GHSA, NVD) | Java 8+, "tested on Java 8 through 25"; Apache-2.0 |
-  | `io.github.beanshell:bsh` | 3.0.0 | **final, released 2026-12-03** (GitHub release, Maven Central; SHA-1 checked 2026-12-08) | not re-searched | see Open question 4 |
+  | `io.github.beanshell:bsh` | 3.0.0 | **final, released 2026-12-03** (GitHub release, Maven Central; SHA-1 checked 2026-12-08) | not re-searched | not chosen (Open question 4) |
 
   There is no `org.beanshell:beanshell` or `bsh-core` artifact and no 2.1.x outside `io.github.beanshell` (2.1.1 is its only 2.x).
   NVD's other BeanShell CVEs (CVE-2017-5586, CVE-2021-31599, CVE-2022-26111, CVE-2023-40313, CVE-2025-34039) are about products
@@ -327,18 +327,32 @@ the release note (step 7 and step 9).
     error at line 1, column 14. Encountered: and BSF info: Operon ...`; on 2.1.1 `Error in the expression amount > 100 and
     flag : In file: inline evaluation of: ``amount > 100 and flag;'' Encountered "and" ...`. Hosts that parse the message
     text see the change; the exception type, error code and prefix do not change.
+  - **D4 — `&`, `|`, `^` between booleans, and `!=` between equal strings** (found by the first audit, accepted by the user
+    2026-12-09): `flag & true`, `(amount > 1) | off` and `true ^ true` threw an `EvaluationException` and now give 1, 1 and 0;
+    `s != "x"` with `s` = `"x"` was 1 and is now 0 (the mirror of D1).
+  - **D5 — `==` against a Boolean read from a field or method** (found by the scoped audit, accepted by the user 2026-12-10):
+    with `a = new Boolean(true)`, `a == Boolean.TRUE`, `a == Boolean.valueOf(true)` or `a == m.get("k")` was 0 and is now 1.
+    `a == b` between two attributes and `a == new Boolean(true)` are 0 on both.
+  - **D6 — a whole number too big for `int` but not for `long`, written without `L`** (not valid Java; found by the last
+    audit, in the release note; no separate acceptance by the user is recorded): it threw an `EvaluationException` and now silently wraps around (`99999999999` → 1215752191; `3000000000 > 0` → 0).
+  - **D7 — more Java runs** (in the release note since 2026-12-11): some forms that threw an `EvaluationException` now work, e.g. `Arrays.asList(1, 2).size() == 2`
+    (a varargs call) and `x = new ArrayList<String>(); x.isEmpty()`.
+
+  **Not a difference, kept as today:** a `null` expression (an XOR-split out-arc without a `<guardExpression>`). BSF refused it
+  with an `EvaluationException`; `bsh.Interpreter` alone throws a `NullPointerException`, so the port throws the same
+  `EvaluationException` itself (step 7).
 
   **Not a difference, kept as today:** a `null`-valued attribute. That is Operon's own code, not BeanShell's: today's
   `_declare` calls `value.getClass()` (`BsfExpressionEvaluator.java:110`) before BeanShell sees the value, which throws an
   uncaught `NullPointerException` from the constructor. The step 7 port keeps that same call, so the `NullPointerException`
   stays (on 2.1.1 without it, the value would read as `null` → 0, a change the exception does not cover). Nothing else is
-  added: no wrapper or setting tries to undo D1-D3.
+  added: no wrapper or setting tries to undo D1-D7.
 
   **Why 2.1.1 and not 3.0.0:** when the user decided, 3.0.0 was a release candidate whose semantics were still moving between
   candidates (RC1 changed truthiness and string-to-number conversion, RC2 numeric narrowing, RC3 what an unknown field or
   missing name gives), while 2.1.1 behaves the same as 2.0b6 and 3.0.0RC3 on every repo expression, has no known advisory and
   runs on Java 25. **3.0.0 final was released on 2026-12-03** and was compared with 2.1.1 on 2026-12-08 (*Open question 4*):
-  same result on every repo guard, but two further differences. This plan keeps 2.1.1 unless the user decides otherwise.
+  same result on every repo guard, but further differences. The user decided to stay on 2.1.1 (2026-12-11).
 - **Pool: HikariCP**, Spring's default pool, a drop-in `DataSource` bean, left at its own and the driver's defaults (auto-commit
   on and the server's default isolation, `REPEATABLE-READ` on MySQL, as with commons-dbcp today; no `transactionIsolation`,
   `autoCommit` or `readOnly` property). Its pool size and wait time differ from commons-dbcp 1.2.1's defaults; that matters
@@ -500,7 +514,8 @@ classes are found by the default includes, as today) and the plugin module (JUni
 
 What changes in the reports, and what does not (checked 2026-12-09, below):
 - **Same tests, same results.** Each build runs exactly the same test methods as with 3.5.6, and each passes or fails as
-  before, with the same exception type (normal build: hoodox-commons 28, operon 59, plugin 1; `-Pdb-tests`: operon 85).
+  before, with the same exception type (at the time of the change: normal build hoodox-commons 28, operon 59, plugin 1;
+  `-Pdb-tests` operon 85; tests added since are in *Verification*).
 - **Failures and errors are counted apart.** The TestNG provider of 3.5.x counted every failed test as a *failure*; the JUnit
   Platform counts a failed assertion as a *failure* and any other exception as an *error*. So the 2 baseline failures show as
   `Failures: 1, Errors: 1` (`OpnmlJaxHelperTest.testCleanupWoped_OR_Split_forOperon` is an `AssertionError`;
@@ -701,12 +716,41 @@ import bsh.Interpreter;
 ```
 
 `interpreter.eval` returns the unwrapped Java value (`Integer`, `Boolean`, ...; `null` for an unset name), as the BSF engine
-did. With the `value.getClass()` call kept, a `null`-valued attribute behaves as today. What is different on 2.1.1, and
-accepted by the user: D1 (`==` on equal strings), D2 (methods of non-public JDK classes) and D3 (the BeanShell part of the
-error text inside `EvaluationException`), see *Decisions*. Nothing is added to undo them.
+did. With the `value.getClass()` call kept, a `null`-valued attribute behaves as today. What is different on 2.1.1 is D1-D7
+in *Decisions*. Nothing is added to undo them.
+
+**The null expression** is the one place the port adds code. `OpnmlJAXBHelper` leaves `guardExpression` `null` for an arc
+whose `<toolspecific>` has no `<guardExpression>`, and `WorkflowCoreEngineImpl` passes it straight to `eval`. With BSF that
+gave an `EvaluationException` (error code `bsf_evaulation_error`, message `Error in the expression null : BeanShell
+expression must be a string`, cause a `BSFException`); `interpreter.eval(null)` throws a `NullPointerException`. So `eval`
+starts with the following, which gives the same class, error code and message (without the BSF cause). *Before:*
+
+```java
+	public int eval(String expression) throws EvaluationException {
+		try {
+			Object result = interpreter.eval(expression);
+```
+
+*After:*
+
+```java
+	public int eval(String expression) throws EvaluationException {
+		if (expression == null) {
+			// an arc without a guard expression: BSF refused it with this error, BeanShell alone throws a NullPointerException
+			throw new EvaluationException(new ErrorCode(Const.ERROR_CODE_bsf_evaulation_error),
+					"Error in the expression null : BeanShell expression must be a string");
+		}
+		try {
+			Object result = interpreter.eval(expression);
+```
+
+An empty or blank expression gives 0, before and after.
 
 **Step 7, `operon/src/test/java/com/hoodox/operon/helper/bsf/BsfExpressionEvaluatorCharacterizationTest.java`** (written in
-step 1) — only the three accepted-difference methods change; their today's value stays as a comment. *Before* (example, D1):
+step 1) — of the methods written in step 1, only `d1`, `d2` and `d3` change; their today's value stays as a comment. Added
+afterwards: `d4BooleanBitOperatorsAndNotEqualsOnStrings`, `d5SeparateBooleanObjectEqualsOperator`,
+`d6WholeNumberTooBigForIntWraps` (one each for D4-D6, today's result in the comment) and
+`missingExpressionIsAnEvaluationException` (the null expression). *Before* (example, D1):
 
 ```java
 	@Test
@@ -739,14 +783,29 @@ second part):
 ### Guard expressions now run on BeanShell 2.1.1
 Guard expressions on out-arcs now run on BeanShell `io.github.beanshell:bsh` 2.1.1 instead of BSF 2.3.0 with BeanShell 2.0b1
 (which falls in the range of CVE-2016-2510). The `bsf:bsf` and `bsh:bsh-bsf` jars are no longer dependencies. Guards that are a
-bare Boolean attribute name, as in every net shipped with Operon, behave as before. Three things differ:
-1. `==` between equal strings is now true: `status == "APPROVED"` with a String attribute `status` = "APPROVED" used to be
-   false (arc not taken) and is now true (arc taken). Check any guard that compares strings with `==`.
+bare Boolean attribute name, as in every net shipped with Operon, behave as before. Seven things differ:
+1. `==` between strings still compares objects, not text, but BeanShell now shares one String object per literal text, as Java
+   does. So `status == "APPROVED"` with a String attribute `status` that holds a Java string literal, a constant or an interned
+   string used to be false (arc not taken) and is now true (arc taken); `s == String.valueOf("x")` and `"x" == "x"` flip the same
+   way. With a string made at run time, such as `new String("APPROVED")` or text read from a database or a form, it is false on
+   both versions. `!=` is the mirror: `s != "x"` with `s` = "x" (a literal) used to be true and is now false. Check any guard
+   that compares strings with `==` or `!=`, and use `.equals` instead.
 2. A method on a JDK object whose class is not public now works, e.g. `Collections.unmodifiableMap(m).get("k")`; it used to fail
    with an `EvaluationException`.
 3. The text of an `EvaluationException` after "Error in the expression <expr> : " is now BeanShell 2.1.1's own message (e.g.
    "In file: inline evaluation of: ..." instead of "BeanShell script error: Parse error ..."). The exception type, error code
    and prefix are unchanged.
+4. `&`, `|` and `^` between boolean values used to throw an `EvaluationException` ("unimplemented binary operator") and now give
+   a result, e.g. `flag & true` with `flag` = true is 1 and `true ^ true` is 0. Only a guard that fails today starts working.
+5. `==` against a Boolean read from a field or method, such as `Boolean.TRUE`, `Boolean.valueOf(..)` or `m.get("k")`, is now
+   true when both sides hold the same value, even if they are separate objects; `a == b` between two attributes is unchanged.
+   For example, with an attribute `a` made with `new Boolean(true)`, or read back by Java deserialization, `a == Boolean.TRUE`
+   used to be false (arc not taken) and is now true (arc taken). Guards such as `a`, `a == true`, `a != Boolean.TRUE` and
+   `a == new Boolean(true)` give the same result as before.
+6. A whole number too big for `int` (but not for `long`), written without `L`, which Java does not allow, used to throw an
+   `EvaluationException` and now silently wraps around: `99999999999` gives 1215752191, and `3000000000 > 0` is false. Write `3000000000L`.
+7. Some Java that used to throw an `EvaluationException` now runs, e.g. `Arrays.asList(1, 2).size() == 2` (a varargs call) and
+   `x = new ArrayList<String>(); x.isEmpty()`.
 Unchanged: a guard attribute whose value is `null` still fails with a `NullPointerException`; guard expressions can still run any
 Java, so net files must come from a trusted source.
 ```
@@ -1016,8 +1075,8 @@ MyBatis binds NULL for the missing key as iBATIS does, so both still return no r
 
 - **In:** every version in the table; the code and XML changes they force; the Maven wrapper; enforcer rules; characterization
   tests; moving the plugin's tests to the standard folders; the README release notes.
-- **Out:** behaviour changes (each step keeps behaviour, proven by the characterization tests), apart from the three accepted
-  BeanShell 2.1.1 differences D1-D3 in step 7 and the exception wording and `DuplicateKeyException` subclass that come with
+- **Out:** behaviour changes (each step keeps behaviour, proven by the characterization tests), apart from the BeanShell
+  2.1.1 differences D1-D7 in step 7 and the exception wording and `DuplicateKeyException` subclass that come with
   MyBatis and Spring 7 (*What the check showed*); any adapter or wrapper that tries to undo them; renaming public Operon classes
   or packages other than the persistence package; any change to the SQL text, the MySQL schema, seed, server settings, JDBC URL,
   compose file or script of #0; PostgreSQL in any form (loop #3, after this plan; the `compose.yaml`, `scripts/operon-db.sh` and
@@ -1191,17 +1250,19 @@ commands.)
      explicitly to Quartz 1.8.6's value), never accept it
 7. Expressions: BeanShell 2.1.1 (user's decision 2026-11-26; guarded by `BsfExpressionEvaluatorCharacterizationTest`)
    - edit: `operon/pom.xml` — delete `bsf.version`, `bsh-bsf.version` and the `bsf:bsf` and `bsh:bsh-bsf` dependencies; the `bsh`
-     dependency becomes `io.github.beanshell:bsh` with `bsh.version` 2.1.1 (see Approach; Open question 4 decides whether it
-     stays 2.1.1)
+     dependency becomes `io.github.beanshell:bsh` with `bsh.version` 2.1.1 (see Approach and Open question 4)
    - edit: `operon/src/main/java/com/hoodox/operon/helper/bsf/BsfExpressionEvaluator.java` — `bsh.Interpreter` instead of
      `BSFManager`, keeping the `value.getClass()` call, the result mapping, the error codes and message prefixes (see Approach);
-     class name and package unchanged; nothing added to undo D1-D3
+     class name and package unchanged; for a `null` expression throw today's `EvaluationException` (see Approach); nothing
+     added to undo D1-D7
    - edit: `BsfExpressionEvaluatorCharacterizationTest.java` — switch only `d1StringEqualsOperator`, `d2NonPublicJdkClassMethod`
      and `d3ErrorMessageText` to the 2.1.1 results written in step 1, keeping today's value as a comment (see Approach); every
      other method stays exactly as written in step 1 and must pass unchanged
+   - edit: `BsfExpressionEvaluatorCharacterizationTest.java` — add `d4`, `d5`, `d6` and
+     `missingExpressionIsAnEvaluationException` (see Approach)
    - edit: `README.md` — add the `## Release notes` section in Approach (first part)
    - check: `grep -rn "org.apache.bsf\|BSFManager\|BSFException" --include=*.java operon/src` prints nothing
-   - if 2.1.1 gives any result other than the ones recorded in step 1 and in D1-D3 (for example D2 not giving 7), stop: record it
+   - if 2.1.1 gives any result other than the ones recorded in step 1 and in D1-D7 (for example D2 not giving 7), stop: record it
      in `## Status`, update this plan and ask the user, as that difference was not accepted
 8. Spring XML to the schema form, still on Spring 2.5.6
    - edit: `operon/src/test/resources/META-INF/applicationContext.xml`, `operon-dataAccessContext-local.xml` (see Approach; the
@@ -1239,7 +1300,7 @@ commands.)
     - edit: `parent-pom/pom.xml` — remove the `wagon-ssh` extension (`:63-69`) and its `wagon-ssh.version` property (`:44`),
       `distributionManagement` (`:77-84`) and the `ciManagement` continuum block (`:11-20`) (line numbers of today's file)
     - run: `./mvnw -B versions:display-dependency-updates versions:display-plugin-updates` and update anything newer than this
-      table that is stable, with a dated note (BeanShell: as decided under Open question 4)
+      table that is stable, with a dated note (BeanShell stays on 2.1.1, Open question 4)
     - edit: every `pom.xml` — set the project version of all modules from `1.0.1` to `2.0.0` (including each `<parent>`
       version) and of `hoodox-commons` from `1.0.2` to `2.0.0`, with every property or dependency that refers to these
       versions (find them with `grep -rnE '1\.0\.(1|2)|hoodox-commons\.version|operon\.version' --include=pom.xml .`; leave
@@ -1271,7 +1332,7 @@ report per class; a failed assertion is a failure, any other exception an error,
       1 Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 -- in com.hoodox.operon.quartz.QuartzSchedulingCharacterizationTest
       1 Tests run: 15, Failures: 0, Errors: 0, Skipped: 0 -- in com.hoodox.operon.helper.jaxb.JaxbRoundTripCharacterizationTest
       1 Tests run: 21, Failures: 0, Errors: 0, Skipped: 0 -- in com.hoodox.operon.persistence.CaseDaoCharacterizationTest
-      1 Tests run: 24, Failures: 0, Errors: 0, Skipped: 0 -- in com.hoodox.operon.helper.bsf.BsfExpressionEvaluatorCharacterizationTest
+      1 Tests run: 27, Failures: 0, Errors: 0, Skipped: 0 -- in com.hoodox.operon.helper.bsf.BsfExpressionEvaluatorCharacterizationTest
       1 Tests run: 5, Failures: 0, Errors: 5, Skipped: 0 <<< FAILURE! -- in com.hoodox.operon.workflow.WorkflowEngineTest
       1 Tests run: 8, Failures: 1, Errors: 0, Skipped: 0 <<< FAILURE! -- in com.hoodox.operon.helper.jaxb.OpnmlJaxHelperTest
       1 com.hoodox.operon.helper.jaxb.OpnmlJaxHelperTest.testCleanupWoped_OR_Split_forOperon <<< FAILURE!
@@ -1284,9 +1345,9 @@ report per class; a failed assertion is a failure, any other exception an error,
 ```
 
 and the build summaries are: normal build `Tests run: 28, Failures: 0, Errors: 0, Skipped: 0` (hoodox-commons),
-`Tests run: 59, Failures: 1, Errors: 1, Skipped: 0` (operon), `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` (plugin);
-`-Pdb-tests` build `Tests run: 85, Failures: 1, Errors: 6, Skipped: 0`. (With Surefire 3.5.6 the same tests gave
-`Tests run: 59, Failures: 2, Errors: 0` and `Tests run: 85, Failures: 7, Errors: 0` in one `TestSuite.txt`.)
+`Tests run: 62, Failures: 1, Errors: 1, Skipped: 0` (operon), `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` (plugin);
+`-Pdb-tests` build `Tests run: 88, Failures: 1, Errors: 6, Skipped: 0`. (At the Surefire change, with 59 and 85 tests, 3.5.6
+gave `Tests run: 59, Failures: 2, Errors: 0` and `Tests run: 85, Failures: 7, Errors: 0` in one `TestSuite.txt`.)
 
 **Same tests before and after the Surefire change** (step 2, run once when the include list replaces the suite files). Build
 the commit before the Surefire change (Surefire 3.5.6, suite files) and the commit after it, each in its own scratch copy
@@ -1321,8 +1382,8 @@ diff <before copy's normal.txt> <after copy's normal.txt>    # prints nothing
 diff <before copy's db.txt> <after copy's db.txt>            # prints nothing
 ```
 
-Expected: both `diff`s print nothing; `normal.txt` has 88 lines (hoodox-commons 28, maven-operon-woped-merge-plugin 1, operon
-59), `db.txt` 85; the lines that are not `PASS` are exactly `OpnmlJaxHelperTest#testCleanupWoped_OR_Split_forOperon`
+Expected (counts at the time of the Surefire change): both `diff`s print nothing; `normal.txt` has 88 lines (hoodox-commons 28,
+maven-operon-woped-merge-plugin 1, operon 59), `db.txt` 85; the lines that are not `PASS` are exactly `OpnmlJaxHelperTest#testCleanupWoped_OR_Split_forOperon`
 (`NOT-PASSED java.lang.AssertionError`), `CaseTypeManagerTest#testLoadCaseTypeManager` (`NOT-PASSED java.lang.ClassCastException`)
 and, in `db.txt` only, the 5 `WorkflowEngineTest` methods (`NOT-PASSED com.hoodox.commons.exceptions.BaseSystemException`); no
 `SKIPPED`. No `WARNING` line from Surefire about an ignored or unsupported parameter.
@@ -1360,15 +1421,16 @@ grep -n "## Release notes" README.md
 
 Expected: `BUILD SUCCESS` for every module on both commands; class file major version 69; the two `grep`/`dependency:tree`
 checks print nothing (no BSF type in any source, no `bsf:bsf`, old `bsh:bsh` or `bsh:bsh-bsf` jar, no PostgreSQL driver); the
-`bsf|bsh` line is exactly `io.github.beanshell:bsh:jar:2.1.1:compile` (or the version Open question 4 settles); `operon/pom.xml`
+`bsf|bsh` line is exactly `io.github.beanshell:bsh:jar:2.1.1:compile`; `operon/pom.xml`
 includes the expression test once, the other five classes of the normal build and, in the `db-tests` profile, the DAO test and
 `WorkflowEngineTest` (8 `<include>` lines), and no pom names a suite file, which are deleted; the expression characterization test runs and
-passes with 0 failures and 0 skipped, with `d1`, `d2`, `d3` asserting the 2.1.1 results (1; 7; the 2.1.1 message) and every other
-method, `nullAttributeStillThrows` included, unchanged since step 1; `README.md` has both parts of the release note; the mapper
+passes with 0 failures and 0 skipped, with `d1`, `d2`, `d3` asserting the 2.1.1 results (1; 7; the 2.1.1 message), `d4`-`d6` and
+`missingExpressionIsAnEvaluationException` passing, and every other method written in step 1, `nullAttributeStillThrows`
+included, with its assertions unchanged; `README.md` has both parts of the release note; the mapper
 keeps #0's 8 `order by` lines, has no `databaseId`, and its SQL text is `cb1e300`'s `Case.xml` with only the mechanical changes
 (the `norm` diff prints nothing; checked on the re-plan's own conversion, 2026-12-08); `mybatis-config.xml` has `STATEMENT`; the
 incrementers take ids on the transaction's connection; nothing of #0's MySQL setup and nothing of the Postgres files changed; a
-`bsh` 3.x line in the versions report is acted on only as Open question 4 says; the versions report shows no other stable update
+`bsh` 3.x line in the versions report is expected and left (Open question 4); the versions report shows no other stable update
 newer than the table (or each one is recorded in `## Status`);
 the generated classes stay `Serializable` (Plan 1's guard, 2026-11-26):
 `grep -l 'implements Serializable' opnmlJAXB/target/generated-sources/jaxb/com/hoodox/operon/jaxb/opnml/*.java | wc -l` gives
@@ -1381,13 +1443,13 @@ offline, filled local repository);
 `ls .mvn` shows only `wrapper`; the plugin jar has `META-INF/maven/plugin.xml` generated from annotations (no "Deprecated extractor
 java-javadoc" warning) and `BasicOptionsTest` ran.
 
-With `-Pdb-tests` at the end: `Tests run: 85, Failures: 1, Errors: 6, Skipped: 0` (the 14 original tests, `WopedJaxbMergeHelperTest`'s 1
-and 70 characterization tests); the 7 tests that do not pass are exactly the 7 of the baseline (the 2 named non-database ones and the 5
+With `-Pdb-tests` at the end: `Tests run: 88, Failures: 1, Errors: 6, Skipped: 0` (the 14 original tests, `WopedJaxbMergeHelperTest`'s 1
+and 73 characterization tests); the 7 tests that do not pass are exactly the 7 of the baseline (the 2 named non-database ones and the 5
 `WorkflowEngineTest` ones, each caused by the `ClassCastException`; Surefire 3.6.1 counts the `AssertionError` as a failure
 and the 6 others as errors, see the per-step expected output above); `CaseDaoCharacterizationTest` 0 failures, 0 errors,
 0 skipped. Then `scripts/operon-mysql.sh down`.
 
-Acceptance: all characterization tests written in step 1 pass unchanged (imports aside) at the end, except the three accepted-difference methods `d1`-`d3`, which assert the 2.1.1 results the user accepted; the 14 original
+Acceptance: all characterization tests written in step 1 pass unchanged (imports aside) at the end, except `d1`-`d3`, which assert the 2.1.1 results the user accepted; the tests added later (`d4`-`d6`, the null expression) pass; the 14 original
 TestNG tests give the same results as Plan 1's and #0's baseline; `WopedJaxbMergeHelperTest` passes, as today.
 
 **What this proves and what it cannot.** *Proven while re-planning* (2026-12-08, scratch copies, not repeatable from the repo
@@ -1411,18 +1473,19 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
 - **Spring's id generator default** (`useNewConnection` `true` since Spring 5) would take ids on a second connection; set to
   `false` in the test wiring and named in the release note for hosts' own wiring.
 - **Exception wording** of database errors changes with MyBatis, and a duplicate key becomes `DuplicateKeyException` (a subclass of
-  today's type). Hosts matching on the message text or the exact class see it; named in the release note. Open question 5.
+  today's type). Hosts matching on the message text or the exact class see it; named in the release note. Accepted by the user
+  (Open question 5).
 - **Quartz 2 cron text and defaults**: the timer job looks rows up by the text Quartz returns; checked identical on 2.5.2, and
   step 1's `QuartzSchedulingCharacterizationTest` pins it with the misfire instruction, so step 6 stops on any change. The test
   pins names and times, not timing under load.
 - **Breaking change for consumers:** Java 25 bytecode, `jakarta.xml.bind` annotations on the generated classes, Spring 7, MyBatis
   instead of iBATIS (anyone extending `CaseSqlMapDao` or wiring it breaks). Version 2.0.0 (Open question 2) and the release note.
-- **BeanShell 2.1.1 changes three behaviours for hosts' own nets (accepted by the user, 2026-11-26).** A host guard that
-  compares strings with `==` now takes the arc where it did not (D1); a guard calling a method of a non-public JDK class now
-  works instead of failing (D2); code that reads the `EvaluationException` message text sees different wording (D3). The repo's
-  own nets are unaffected. Mitigation: the release note in `README.md` names all three; the characterization test pins them, so
-  any further difference fails the build and stops step 7 for the user. In exchange, the 2.0b1 jar inside the CVE-2016-2510
-  range (a deserialization issue) and the BSF bridge jars leave the classpath.
+- **BeanShell 2.1.1 changes seven behaviours for hosts' own nets (D1-D7 in *Decisions*).** A host guard that compares strings
+  with `==` or `!=` (D1, D4) or a Boolean with a field or method value (D5) may now take another arc; a guard with a whole
+  number too big for `int` and no `L` now gets a wrapped value instead of failing (D6); some guards that failed now work (D2,
+  D4, D7); code that reads the `EvaluationException` message text sees different wording (D3). The repo's own nets are
+  unaffected. Mitigation: the release note in `README.md` names all seven; the characterization test pins D1-D6. In exchange,
+  the 2.0b1 jar inside the CVE-2016-2510 range (a deserialization issue) and the BSF bridge jars leave the classpath.
 - **Hosts that used BSF directly** through Operon's classpath (`bsf:bsf`, `bsh:bsh-bsf`) lose those jars; part of the breaking
   change above.
 - **Guard expressions can run any Java** (BeanShell has no sandbox here, as today); net files must come from a trusted source.
@@ -1449,8 +1512,8 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
    were (a) keep today's BSF 2.3.0 + BeanShell 2.0b1 (exact behaviour, old jars, CVE-2016-2510 range) or (b) move to 2.1.1
    and accept its differences as a deliberate exception to the "no behaviour change" rule. The user was told it fixes
    CVE-2016-2510 and that some conditions behave differently (`status == "APPROVED"` on a `String`: false today, true on
-   2.1.1), with the repo's own nets unaffected. The exception covers only BeanShell 2.1.1's own differences D1-D3 (see
-   *Decisions*); no adapter undoes them, and the null-attribute `NullPointerException` (Operon's own code) is kept. Step 7
+   2.1.1), with the repo's own nets unaffected. The exception covers only BeanShell 2.1.1's own differences (D1-D3 known
+   then; all are listed in *Decisions*); no adapter undoes them, and the null-attribute `NullPointerException` (Operon's own code) is kept. Step 7
    does the move.
 2. **Version number — RESOLVED 2026-11-26: 2.0.0** (the user agreed). These changes break every consumer (Java 25 minimum,
    Jakarta JAXB, Spring 7, new DAO class), so all modules move from `1.0.1` to `2.0.0`, and `hoodox-commons` from `1.0.2` to
@@ -1459,17 +1522,13 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
    today (Plan 1, Open question 1, answered 2026-11-26 by the original toolchain: that is today's behaviour), and on MySQL 9.7 it
    gives the same 5 failures (#0, 2026-12-01). So `CaseDaoCharacterizationTest` is the database guard and `WorkflowEngineTest` must
    keep giving the same 5 failures.
-4. **BeanShell 3.0.0 final (released 2026-12-03) — for the user; does not block steps 0-6.** The plan keeps 2.1.1 (the user's
-   decision). Compared 2026-12-08 through the planned `bsh.Interpreter` port on the step 1 expression cases (60 cases, jars
-   SHA-1-checked from Maven Central): every repo guard, D1, D2 and the null-attribute case give the same result on 3.0.0 as on
-   2.1.1. Two things differ: the error text again (e.g. `Unable to parse code syntax. Encountered: and at line 1, column 14 in:
-   inline evaluation of: ...` instead of 2.1.1's `In file: inline evaluation of: ``amount > 100 and flag;'' Encountered "and" ...`,
-   so the step 7 `d3` assertion would need 3.0.0's text), and a map read like a field, `order.total` on a `HashMap` holding
-   `total`, gives 50 on 3.0.0 where 2.1.1 (and today) throw an `EvaluationException` (a fourth accepted difference would be
-   needed). If the user chooses 3.0.0, step 7 changes in three places (the version, `d3`'s expected text, a new `d4` method and
-   release-note line) and this plan is re-reviewed before step 7; otherwise nothing changes.
-5. **Database error wording — for the user to confirm; the plan assumes "accept".** With MyBatis 3 and Spring 7, database
-   errors keep their exception types, SQL state and error code, but their message text is MyBatis's, and a duplicate key is
+4. **BeanShell 3.0.0 final (released 2026-12-03) — RESOLVED 2026-12-11: stay on 2.1.1.** The user first chose 3.0.0; its
+   re-review compared 631 expression cases with today's behaviour and found many more differences than they had been told
+   (among them whole-number overflow no longer wrapping, `!=` between separate equal objects flipping and decimal division by
+   zero becoming an error), and the user chose 2.1.1 after hearing them. The 3.0.0 version of this plan is in the git history
+   (commit `dd2d6e8`).
+5. **Database error wording — RESOLVED 2026-12-11: accepted.** With MyBatis 3 and Spring 7, database errors keep their
+   exception types, SQL state and error code, but their message text is MyBatis's, and a duplicate key is
    `DuplicateKeyException`, a subclass of today's `DataIntegrityViolationException` (*What the check showed*). It follows from
    the user's MyBatis decision; keeping iBATIS's wording would need an adapter that rewrites messages, which this plan does not
    add. Named in the release note.
@@ -1712,3 +1771,9 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   the release notes (varargs calls such as `Arrays.asList(1, 2)`, and a few newer syntax forms): confirm by running and add one
   release-note line.
 - 2026-12-11 (operon): Open question 5 answered: the user accepted the new database error wording (and `DuplicateKeyException`). No user question is open on this plan.
+- 2026-12-11 (operon): the two follow-ups are built (commit 3953d06), and the last audit's two release-note findings are fixed
+  (commit e486591): D5 changes `==` only against a Boolean read from a field or method, not between two attributes; and a whole
+  number too big for `int` without `L` now wraps around instead of failing (D6, pinned by `d6`; no separate acceptance by the
+  user is recorded for it). Both checked on `master`'s evaluator and on the branch. Normal build: hoodox-commons 28, operon
+  `Tests run: 62, Failures: 1, Errors: 1`, plugin 1; `-Pdb-tests`: `Tests run: 88, Failures: 1, Errors: 6`. Plan text brought
+  up to date (Open questions 4 and 5 closed, differences D1-D7, the null-expression rule, expected counts).
