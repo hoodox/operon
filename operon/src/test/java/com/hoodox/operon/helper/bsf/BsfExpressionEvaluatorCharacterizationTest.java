@@ -241,6 +241,13 @@ public class BsfExpressionEvaluatorCharacterizationTest {
 		evalFails("status.lenght()", "status", "APPROVED");
 	}
 
+	/** what an XOR-split arc without a guardExpression element hands the evaluator */
+	@Test
+	public void missingExpressionIsAnEvaluationException() throws Exception {
+		Assert.assertEquals(evalFails(null, "success", Boolean.TRUE),
+				"Error in the expression null : BeanShell expression must be a string");
+	}
+
 	/**
 	 * A null attribute value is refused by Operon's own code (it asks the value for its class), not by the
 	 * expression library: the evaluator cannot be built.

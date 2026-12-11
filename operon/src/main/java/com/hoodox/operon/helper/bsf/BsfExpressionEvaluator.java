@@ -37,6 +37,11 @@ public class BsfExpressionEvaluator {
 	 *                if an evaluation error occurs.
 	 */
 	public int eval(String expression) throws EvaluationException {
+		if (expression == null) {
+			// an arc without a guard expression: BSF refused it with this error, BeanShell alone throws a NullPointerException
+			throw new EvaluationException(new ErrorCode(Const.ERROR_CODE_bsf_evaulation_error),
+					"Error in the expression null : BeanShell expression must be a string");
+		}
 		try {
 			Object result = interpreter.eval(expression);
 			if (result == null) {
