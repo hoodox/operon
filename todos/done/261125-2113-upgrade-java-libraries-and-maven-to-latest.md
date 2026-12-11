@@ -1,7 +1,7 @@
 # Plan: Upgrade Operon to OpenJDK 25 and the latest stable libraries, Maven plugins and Maven
 
-**Status:** IN PROGRESS / RE-REVIEW DONE
-**Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
+**Status:** DONE
+**Loop:** [Modernise Operon](../261126-0754-modernise-operon-loop.md)
 **Review model:** opus, high
 
 ## Context
@@ -16,7 +16,7 @@ emulate or test concurrent behaviour.
 itself (listed under *Decisions → Expressions*; the repo's own nets are unaffected). The exception covers only those
 differences: no adapter tries to undo them, nothing else changes behaviour, and the rule still applies to every other step.
 
-Operon dates from about 2009-2013. After [Plan 1](done/261125-2110-rebuild-hoodox-commons-module.md) it builds on OpenJDK 21 and
+Operon dates from about 2009-2013. After [Plan 1](261125-2110-rebuild-hoodox-commons-module.md) it builds on OpenJDK 21 and
 its tests give a recorded baseline (2 known failures, see Plan 1 → *Test results today*), but only by compiling for Java 8,
 opening JDK internals for an old code generator, and holding on to libraries that are long out of support: Spring 2.5.6.SEC03
 (2011), iBATIS 2 (retired; its successor is MyBatis), Quartz 1.8.6, log4j 1.2.14, BSF 2.3.0 with BeanShell 2.0b1,
@@ -25,7 +25,7 @@ and a Maven 2 era plugin API. The user decided the whole project moves to the la
 latest Maven.
 
 **Order of the work (changed by the user, 2026-11-27).** This plan was first written to follow a conversion to PostgreSQL. The
-user changed the order: upgrade MySQL first ([loop #0](done/261127-2341-upgrade-mysql-to-a-supported-version.md), done and
+user changed the order: upgrade MySQL first ([loop #0](261127-2341-upgrade-mysql-to-a-supported-version.md), done and
 merged: MySQL 9.7 LTS, Connector/J 26.10.0), then this plan **on MySQL**, and PostgreSQL last, as a second supported database
 **beside** MySQL, added through per-database MyBatis statements (loop #3, to be re-planned after this plan). So this plan
 assumes nothing from the PostgreSQL work: it builds and tests against the MySQL 9.7 service of #0 (`compose.mysql.yaml`,
@@ -527,7 +527,7 @@ What changes in the reports, and what does not (checked 2026-12-09, below):
   `emailable-report.html`, `testng-failed.xml`) are no longer written; nothing in this plan reads them.
 - **Data-provider runs are named differently.** The 12 runs of `JaxbRoundTripCharacterizationTest.roundTripGivesTheSameDocument`
   are reported as `roundTripGivesTheSameDocument(java.lang.String, java.lang.String)[0]` ... `[11]` instead of
-  `roundTripGivesTheSameDocument[<file>, <package>](1)` ... `(12)`; the data provider is a fixed array, so run `[i]` is the
+  `roundTripGivesTheSameDocument[<file>, <package>](../1)` ... `(12)`; the data provider is a fixed array, so run `[i]` is the
   same file as run `(i+1)`.
 - **Class order** is not fixed by a suite file any more. The results do not depend on it: `CaseDaoCharacterizationTest` empties
   the `operon_*` tables before and after it runs, `WorkflowEngineTest` stops while building the engine, and the other classes do
@@ -1536,14 +1536,14 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
 ## Dependencies
 
 ### Blocks this plan (must be done first)
-- [Rebuild hoodox-commons and make a clean checkout build green](done/261125-2110-rebuild-hoodox-commons-module.md) (loop #1) —
+- [Rebuild hoodox-commons and make a clean checkout build green](261125-2110-rebuild-hoodox-commons-module.md) (loop #1) —
   DONE (2026-11-27, merged); **not blocking** (the JDK 21 baseline every step starts from is in place)
-- [Run Operon on a supported MySQL version (MySQL 9.7 LTS)](done/261127-2341-upgrade-mysql-to-a-supported-version.md) (loop #0) —
+- [Run Operon on a supported MySQL version (MySQL 9.7 LTS)](261127-2341-upgrade-mysql-to-a-supported-version.md) (loop #0) —
   DONE (2026-12-08, merged as `cb1e300`); **not blocking** (the MySQL 9.7 service, driver, server settings and `order by` lines
   this plan tests on and keeps)
 
 ### Blocked by this plan (cannot start until this is done)
-- [PostgreSQL support](261125-2112-convert-operon-from-mysql-to-postgres.md) (loop #3) — **blocked**: to be re-planned after this
+- [PostgreSQL support](../261125-2112-convert-operon-from-mysql-to-postgres.md) (loop #3) — **blocked**: to be re-planned after this
   plan as *add PostgreSQL beside MySQL*, with per-database MyBatis statements (`databaseId`, see *Decisions*) on the mapper this
   plan creates.
 
@@ -1552,7 +1552,7 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
 - 2026-11-25 (operon): PLANNED — written by the owning team. Versions checked 2026-11-25 (Maven Central metadata, Adoptium API,
   Ubuntu apt, dlcdn.apache.org); target OpenJDK 25 via Ubuntu `openjdk-25-jdk`; MyBatis 3 per the user's choice; usages counted
   by `grep` over the repo. Nothing installed or changed. Awaiting the user's approval.
-- 2026-11-26 (operon): PLANNED — joined the loop [Modernise Operon](261126-0754-modernise-operon-loop.md), created at the user's request.
+- 2026-11-26 (operon): PLANNED — joined the loop [Modernise Operon](../261126-0754-modernise-operon-loop.md), created at the user's request.
 - 2026-11-26 (operon): PLANNED / NEEDS RE-REVIEW — at the user's request, the BeanShell choice is being reviewed. The plan calls `org.apache-extras.beanshell:bsh` 2.0b6 the newest BeanShell on Maven Central, but `io.github.beanshell:bsh` has a newer 3.0.0RC3 (Maven Central metadata, checked 2026-11-26).
 - 2026-11-26 (operon): PLANNED / RE-REVIEW DONE — BeanShell re-reviewed by the owning team (scope: the expression library only).
   Chosen: `io.github.beanshell:bsh` 2.1.1, the newest stable BeanShell on Maven Central (the earlier claim that 2.0b6 was the
@@ -1777,3 +1777,7 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   user is recorded for it). Both checked on `master`'s evaluator and on the branch. Normal build: hoodox-commons 28, operon
   `Tests run: 62, Failures: 1, Errors: 1`, plugin 1; `-Pdb-tests`: `Tests run: 88, Failures: 1, Errors: 6`. Plan text brought
   up to date (Open questions 4 and 5 closed, differences D1-D7, the null-expression rule, expected counts).
+- 2026-12-11 (operon): DONE — implemented (steps 0-11, the Surefire 3.6.1 change, and the follow-ups), verified, independently audited
+  three times (full build, scoped re-audit, final delta), every difference accepted by the user and named in the release notes,
+  pull request raised: https://github.com/hoodox/operon/pull/5. The unpushed commits were rewritten before the push to remove short quotes of the user's chat
+  messages (the repo is public). Archived to `todos/done/`.
