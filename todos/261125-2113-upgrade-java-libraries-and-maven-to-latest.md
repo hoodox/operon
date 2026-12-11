@@ -1711,3 +1711,4 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   against `master`, with a characterization test. (2) Some expression forms that fail today also work on 2.1.1 and are not in
   the release notes (varargs calls such as `Arrays.asList(1, 2)`, and a few newer syntax forms): confirm by running and add one
   release-note line.
+- 2026-12-11 (operon): Open question 5 answered: the user accepted the new database error wording (and `DuplicateKeyException`). No user question is open on this plan.
