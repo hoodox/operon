@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+	<!-- A1 is a console appender that outputs to System.out. -->
+	<appender name="A1" class="ch.qos.logback.core.ConsoleAppender">
+		<target>System.out</target>
+		<encoder>
+			<pattern>%d{&quot;dd/MM/yy HH:mm:ss,SSS&quot;} [%t] %-5p %c - %m%n</pattern>
+		</encoder>
+	</appender>
+
+	<!-- Root level WARN with appender A1. -->
+	<root level="WARN">
+		<appender-ref ref="A1"/>
+	</root>
+
+	<!-- Custom levels for various packages. -->
+	<logger name="com.hoodox.operon" level="DEBUG" additivity="false">
+		<appender-ref ref="A1"/>
+	</logger>
+
+	<logger name="org.mybatis" level="DEBUG" additivity="false">
+		<appender-ref ref="A1"/>
+	</logger>
+</configuration>

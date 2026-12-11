@@ -205,7 +205,7 @@ None.
 ### Blocked by this plan (cannot start until this is done)
 - [Convert Operon from MySQL to PostgreSQL](../261125-2112-convert-operon-from-mysql-to-postgres.md) — APPROVED; **unblocked**:
   this plan is DONE (its verification runs the test suite against this database)
-- [Upgrade Java, libraries and Maven to latest](../261125-2113-upgrade-java-libraries-and-maven-to-latest.md) — APPROVED / RE-REVIEW DONE;
+- [Upgrade Java, libraries and Maven to latest](261125-2113-upgrade-java-libraries-and-maven-to-latest.md) — APPROVED / RE-REVIEW DONE;
   **blocked** only through Plan 3 (its database characterization tests run against this database)
 
 ## Status

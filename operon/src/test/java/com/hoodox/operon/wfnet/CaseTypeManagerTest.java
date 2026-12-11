@@ -1,7 +1,5 @@
 package com.hoodox.operon.wfnet;
 
-import junit.framework.TestSuite;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.testng.Assert;
@@ -18,10 +16,6 @@ public class CaseTypeManagerTest extends OperonBaseTest {
 	private final Logger log = LoggerFactory.getLogger(this.getClass().getName());
 	private String operonRegistryFilename = "OperonRegistery.xml";
 	
-	public static TestSuite suite() {
-		return new TestSuite(CaseTypeManagerTest.class);
-	}
-		
 	@Test(groups = { "operon.case_type_manager" })		
 	public void testLoadCaseTypeManager() {
 		// default will use class path

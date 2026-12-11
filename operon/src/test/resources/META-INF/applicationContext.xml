@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE beans PUBLIC "-//SPRING//DTD BEAN//EN" "http://www.springframework.org/dtd/spring-beans.dtd">
 
 <!--
   - Application context definition for Repositree business layer.
 	- Contains bean references to the transaction manager and to the DAOs in
 	- dataAccessContext-local/jta.xml (see web.xml's "contextConfigLocation").
 	-->
-<beans>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd">
 
 	<!-- ========================= GENERAL DEFINITIONS ========================= -->
 
@@ -20,15 +21,15 @@
 		</property>
 	</bean>
 	
-	<bean id="auditTarget" singleton="true" class="com.hoodox.operon.workflow.AuditImpl"/>
+	<bean id="auditTarget" class="com.hoodox.operon.workflow.AuditImpl"/>
 	<bean id="audit"
         class="org.springframework.transaction.interceptor.TransactionProxyFactoryBean"
         parent="tranactionProxyAware">
-        <property name="target"><ref local="auditTarget"/></property>
+        <property name="target" ref="auditTarget"/>
     </bean>
 	
 	
-	<bean id="workflowCoreEngineTarget" singleton="true" class="com.hoodox.operon.workflow.WorkflowCoreEngineImpl">
+	<bean id="workflowCoreEngineTarget" class="com.hoodox.operon.workflow.WorkflowCoreEngineImpl">
 		<property name="retryActivityMaxCount" value="3"/>
 		<property name="retryActivityCronInterval" value="0 0/5 * * * ?"/>				
 		<constructor-arg type="java.lang.String" value="OperonRegistery.xml"/>
@@ -39,10 +40,10 @@
 	<bean id="workflowCoreEngine"
         class="org.springframework.transaction.interceptor.TransactionProxyFactoryBean"
         parent="tranactionProxyAware">
-        <property name="target"><ref local="workflowCoreEngineTarget"/></property>
+        <property name="target" ref="workflowCoreEngineTarget"/>
     </bean>
 		
-	<bean id="configurationHelper" singleton="true" class="com.hoodox.commons.configurable.ConfigurationHelper">
+	<bean id="configurationHelper" class="com.hoodox.commons.configurable.ConfigurationHelper">
 		<!--
 		<property name="configRootDir"><value></value></property>
 		-->	
@@ -57,7 +58,7 @@
 	<!--
 	  -  The main class provides an entry point into the Operon Workflow engine
 	-->
-	<bean id="workflowEngine" singleton="true" class="com.hoodox.operon.workflow.WorkflowEngineImpl"/>
+	<bean id="workflowEngine" class="com.hoodox.operon.workflow.WorkflowEngineImpl"/>
 	
 	<!-- ========================= REMOTE EXPORTER DEFINITIONS ======================== -->
 

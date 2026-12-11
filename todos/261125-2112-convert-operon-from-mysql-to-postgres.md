@@ -1065,7 +1065,7 @@ is `2`, and `grep -cE "(log, true|activity, true)\);"` is `2`.
   isolation attribute of the `@Transactional` annotations (`WorkflowCoreEngine.java`, `Audit.java`), the `40001` → 0 rows rule of
   the three lock-versioned updates (`CaseSqlMapDao.java`), and the `config_repository` query of `hoodox-commons`'
   `ConfigurationHelper` with its H2 tests (a Plan 1 file, changed here because the database switch causes the difference).
-- **Out:** MyBatis, Spring, connection-pool or other library upgrades ([Plan 4](261125-2113-upgrade-java-libraries-and-maven-to-latest.md));
+- **Out:** MyBatis, Spring, connection-pool or other library upgrades ([Plan 4](done/261125-2113-upgrade-java-libraries-and-maven-to-latest.md));
   Flyway-style migrations (there is no deployed database to migrate); porting MySQL column comments; production configuration
   (the repo has none: the Spring files are test resources and host applications bring their own).
 
@@ -1608,7 +1608,7 @@ still list the MySQL driver jar, are excluded on purpose and not edited: Plan 1 
   **not blocking** (the verification runs against it; this plan edits its `compose.yaml`)
 
 ### Blocked by this plan (cannot start until this is done)
-- [Upgrade Java, libraries and Maven to latest](261125-2113-upgrade-java-libraries-and-maven-to-latest.md) — APPROVED / RE-REVIEW
+- [Upgrade Java, libraries and Maven to latest](done/261125-2113-upgrade-java-libraries-and-maven-to-latest.md) — APPROVED / RE-REVIEW
   DONE (2026-11-27, re-reviewed again after this plan's findings 19-24); **blocked** (its MyBatis step converts the
   Postgres-ready SQL map, which must keep this plan's `order by` lines, clock comparisons, `= true`, `SET` and `lower(rtrim(...))`
   changes; its Spring and MyBatis steps must keep the isolation attributes and the `40001` → 0 rows rule; its database

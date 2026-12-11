@@ -1,11 +1,11 @@
-package com.hoodox.operon.persistence.ibatis.sqlmapdao;
+package com.hoodox.operon.persistence.mybatis;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.mybatis.spring.support.SqlSessionDaoSupport;
 import org.springframework.jdbc.support.incrementer.DataFieldMaxValueIncrementer;
-import org.springframework.orm.ibatis.support.SqlMapClientDaoSupport;
 
 import com.hoodox.commons.exceptions.BaseSystemException;
 import com.hoodox.commons.exceptions.ErrorCode;
@@ -22,11 +22,11 @@ import com.hoodox.operon.valueobjects.TokenPlaceRefVo;
 import com.hoodox.operon.valueobjects.TokenVo;
 
 
-public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
+public class CaseMyBatisDao extends SqlSessionDaoSupport implements CaseDao {
 
 	//private Log log = LogFactory.getLog(this.getClass().getName());
 
-	public CaseSqlMapDao() {
+	public CaseMyBatisDao() {
 		super();
 	}
 
@@ -36,7 +36,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 	// Implementations of the NodeDAO interface
 	//=============================================================
 	public CaseVo getCaseById(Long caseId) {
-		return (CaseVo) getSqlMapClientTemplate().queryForObject("getCaseById", caseId);
+		return (CaseVo) getSqlSession().selectOne("Case.getCaseById", caseId);
 	}
 
 	
@@ -51,7 +51,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 			aCaseVo.setRootParentCaseId(rootParentCaseId);
 		}
 		
-	    getSqlMapClientTemplate().insert("insertCase", aCaseVo);
+	    getSqlSession().insert("Case.insertCase", aCaseVo);
 		
 		return caseId;
 		
@@ -67,7 +67,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		paramMap.put("updatedDate",aCase.getUpdatedDate());
 		
 		
-		if (0 == getSqlMapClientTemplate().update("updateCaseStatus", paramMap)) {
+		if (0 == getSqlSession().update("Case.updateCaseStatus", paramMap)) {
 			BaseSystemException ex = new DaoLockVersionException(new ErrorCode(
 					Const.ERROR_CODE_dao_lock_version),
 					"Cannot update Case id " + aCase.getCaseId() + " to status " + aCase.getCaseStatus()
@@ -90,7 +90,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 	}
 
 	public void addTimeToLiveScheduler(TimeToLiveSchedulerVo ttlSchedulerVo) {		
-	    getSqlMapClientTemplate().insert("insertTimeToLiveScheduler", ttlSchedulerVo);
+	    getSqlSession().insert("Case.insertTimeToLiveScheduler", ttlSchedulerVo);
 		
 	}
 
@@ -99,7 +99,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		// add the id and add to DB
 		token.setTokenId(tokenId);		
 
-	    getSqlMapClientTemplate().insert("insertToken", token);
+	    getSqlSession().insert("Case.insertToken", token);
 		
 	    return tokenId;
 	}
@@ -114,7 +114,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		paramMap.put("updatedDate",tokenVo.getUpdatedDate());
 		
 		
-		if (0 == getSqlMapClientTemplate().update("updateToken", paramMap)) {
+		if (0 == getSqlSession().update("Case.updateToken", paramMap)) {
 			BaseSystemException ex = new DaoLockVersionException(new ErrorCode(
 					Const.ERROR_CODE_dao_lock_version),
 					"Cannot update Token id " + tokenVo.getTokenId() + " to status " + tokenVo.getTokenStatus()
@@ -125,7 +125,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 	}
 
 	public void addTokenPlaceRef(TokenPlaceRefVo tokenPlaceref) {
-	    getSqlMapClientTemplate().insert("insertTokenPlaceRef", tokenPlaceref);
+	    getSqlSession().insert("Case.insertTokenPlaceRef", tokenPlaceref);
 
 	}
 
@@ -134,7 +134,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		Map paramMap = new HashMap();
 		paramMap.put("tokenId", tokenVo.getTokenId());
 		paramMap.put("taskId", taskVo.getTaskId());
-	    getSqlMapClientTemplate().insert("insertTokenEnbaledTask", paramMap);
+	    getSqlSession().insert("Case.insertTokenEnbaledTask", paramMap);
 				
 	}
 	
@@ -142,7 +142,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		Long taskId = new Long(this.taskSequenceDao.nextLongValue());
 		// add the id and add to DB
 		task.setTaskId(taskId);		
-	    getSqlMapClientTemplate().insert("insertTask", task);
+	    getSqlSession().insert("Case.insertTask", task);
 	    
 	    return taskId;
 	}
@@ -160,7 +160,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		paramMap.put("inProgressTimeout",taskVo.getInProgressTimeout());
 		
 				
-		if (0 == getSqlMapClientTemplate().update("updateTaskStatus", paramMap)) {
+		if (0 == getSqlSession().update("Case.updateTaskStatus", paramMap)) {
 			BaseSystemException ex = new DaoLockVersionException(new ErrorCode(
 					Const.ERROR_CODE_dao_lock_version),
 					"Cannot update Task id " + taskVo.getTaskId() + " to status " + taskVo.getTaskStatus()
@@ -181,7 +181,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 
 	public void addTimeTriggerScheduler(
 			TimeTriggerSchedulerVo timeTrigSchedVo) {
-	    getSqlMapClientTemplate().insert("insertTimeTriggerScheduler", timeTrigSchedVo);
+	    getSqlSession().insert("Case.insertTimeTriggerScheduler", timeTrigSchedVo);
 
 	}
 	
@@ -194,7 +194,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		Long eventAuditId = new Long(this.eventAuditSequenceDao.nextLongValue());
 		// add the id and add to DB
 		eventAuditVo.setEventAuditId(eventAuditId);		
-	    getSqlMapClientTemplate().insert("insertEventAudit", eventAuditVo);
+	    getSqlSession().insert("Case.insertEventAudit", eventAuditVo);
 	    
 		
 	}
@@ -204,7 +204,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 	//==========================================
 	
 	public Integer howManyChildrenCaseNotClosed(Long parentCaseId) {
-		return (Integer) getSqlMapClientTemplate().queryForObject("howManySubcasesNotClosed", parentCaseId);
+		return (Integer) getSqlSession().selectOne("Case.howManySubcasesNotClosed", parentCaseId);
 	}
 	
 	@SuppressWarnings("unchecked")
@@ -212,7 +212,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		Map paramMap = new HashMap();
 		paramMap.put("tokenId", tokenId);
 		paramMap.put("taskStatus", Const.TASK_STATUS_enabled);
-	    List<TaskVo> list = getSqlMapClientTemplate().queryForList("findTasksBy_tokenId_taskStatus", paramMap);
+	    List<TaskVo> list = getSqlSession().selectList("Case.findTasksBy_tokenId_taskStatus", paramMap);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TaskVo[0];
@@ -229,7 +229,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		Map paramMap = new HashMap();
 		paramMap.put("caseId", caseId);
 		paramMap.put("taskStatus", Const.TASK_STATUS_enabled);
-	    List list = getSqlMapClientTemplate().queryForList("findTasksBy_StatusAndRootCaseId", paramMap);
+	    List list = getSqlSession().selectList("Case.findTasksBy_StatusAndRootCaseId", paramMap);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TaskVo[0];
@@ -246,7 +246,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		Map paramMap = new HashMap();
 		paramMap.put("rootCaseId", rootCaseId);
 		paramMap.put("taskStatus", Const.TASK_STATUS_enabled);
-	    List<TaskVo> list = getSqlMapClientTemplate().queryForList("findTasksBy_StatusAndRootCaseId", paramMap);
+	    List<TaskVo> list = getSqlSession().selectList("Case.findTasksBy_StatusAndRootCaseId", paramMap);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TaskVo[0];
@@ -261,7 +261,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 	public TaskVo[] findTimeoutActivities() {
 		
 		@SuppressWarnings("unchecked")
-	    List<TaskVo> list = getSqlMapClientTemplate().queryForList("findTimeoutActivities", null);
+	    List<TaskVo> list = getSqlSession().selectList("Case.findTimeoutActivities", null);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TaskVo[0];
@@ -275,7 +275,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 	
 	public TaskVo[] findActivitiesAwaitingRetry() {
 		@SuppressWarnings("unchecked")
-	    List<TaskVo> list = getSqlMapClientTemplate().queryForList("findActivitiesAwaitingRetry", null);
+	    List<TaskVo> list = getSqlSession().selectList("Case.findActivitiesAwaitingRetry", null);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TaskVo[0];
@@ -289,7 +289,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 	
 	public TaskVo[] findActivitiesForStartup () {
 		@SuppressWarnings("unchecked")
-	    List<TaskVo> list = getSqlMapClientTemplate().queryForList("findActivitiesForStartup", null);
+	    List<TaskVo> list = getSqlSession().selectList("Case.findActivitiesForStartup", null);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TaskVo[0];
@@ -303,7 +303,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 	
 	public TaskVo[] findAutoWorkItemsForStartup () {
 		@SuppressWarnings("unchecked")
-	    List<TaskVo> list = getSqlMapClientTemplate().queryForList("findAutoWorkItemsForStartup", null);
+	    List<TaskVo> list = getSqlSession().selectList("Case.findAutoWorkItemsForStartup", null);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TaskVo[0];
@@ -317,7 +317,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 
 	public TaskVo[] findOverdueTimedWorkItemsForStartup () {
 		@SuppressWarnings("unchecked")
-	    List<TaskVo> list = getSqlMapClientTemplate().queryForList("findOverdueTimedWorkItemsForStartup", null);
+	    List<TaskVo> list = getSqlSession().selectList("Case.findOverdueTimedWorkItemsForStartup", null);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TaskVo[0];
@@ -331,7 +331,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 	
 	public TaskVo[] findNotOverdueExplicitTimedWorkItemsForStartup() {
 		@SuppressWarnings("unchecked")
-	    List<TaskVo> list = getSqlMapClientTemplate().queryForList("findNotOverdueExplicitTimedWorkItemsForStartup", null);
+	    List<TaskVo> list = getSqlSession().selectList("Case.findNotOverdueExplicitTimedWorkItemsForStartup", null);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TaskVo[0];
@@ -348,7 +348,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		Map paramMap = new HashMap();
 		paramMap.put("caseId", caseId);
 		paramMap.put("taskStatus", Const.TASK_STATUS_in_progress);
-	    List<TaskVo> list = getSqlMapClientTemplate().queryForList("findTasksBy_StatusAndRootCaseId", paramMap);
+	    List<TaskVo> list = getSqlSession().selectList("Case.findTasksBy_StatusAndRootCaseId", paramMap);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TaskVo[0];
@@ -365,7 +365,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		Map paramMap = new HashMap();
 		paramMap.put("rootCaseId", rootCaseId);
 		paramMap.put("taskStatus", Const.TASK_STATUS_in_progress);
-	    List<TaskVo> list = getSqlMapClientTemplate().queryForList("findTasksBy_StatusAndRootCaseId", paramMap);
+	    List<TaskVo> list = getSqlSession().selectList("Case.findTasksBy_StatusAndRootCaseId", paramMap);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TaskVo[0];
@@ -386,7 +386,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		Map paramMap = new HashMap();
 		paramMap.put("caseId", caseId);
 		paramMap.put("tokenStatus", tokenStatus);
-	    List<TokenPlaceRefVo> list = getSqlMapClientTemplate().queryForList("findTokenPlaceRefByCaseId", paramMap);
+	    List<TokenPlaceRefVo> list = getSqlSession().selectList("Case.findTokenPlaceRefByCaseId", paramMap);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TokenPlaceRefVo[0];
@@ -404,7 +404,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 		paramMap.put("taskId", taskVo.getTaskId());
 		paramMap.put("tokenStatus", Const.TOKEN_STATUS_free);
 
-	    List<TokenVo> list = getSqlMapClientTemplate().queryForList("findTokensThatEnabledTask", paramMap);
+	    List<TokenVo> list = getSqlSession().selectList("Case.findTokensThatEnabledTask", paramMap);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TokenVo[0];
@@ -418,7 +418,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 	
 	public CaseVo[] findSubCasesByParentId(Long caseId) {
 		@SuppressWarnings("unchecked")
-	    List<CaseVo> list = getSqlMapClientTemplate().queryForList("getSubCasesByParentId", caseId);
+	    List<CaseVo> list = getSqlSession().selectList("Case.getSubCasesByParentId", caseId);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new CaseVo[0];
@@ -435,7 +435,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 	 */
 	public CaseVo[] getAllSubCasesFromRootId(Long rootCaeseId) {
 		@SuppressWarnings("unchecked")
-	    List<CaseVo> list = getSqlMapClientTemplate().queryForList("getAllSubCasesFromRootId", rootCaeseId);
+	    List<CaseVo> list = getSqlSession().selectList("Case.getAllSubCasesFromRootId", rootCaeseId);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new CaseVo[0];
@@ -449,7 +449,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 
 	public CaseVo[] findAllCasesDueToExpireByCronExp(String cronExp) {
 		@SuppressWarnings("unchecked")
-	    List<CaseVo> list = getSqlMapClientTemplate().queryForList("findAllCasesDueToExpireByCronExp", cronExp);
+	    List<CaseVo> list = getSqlSession().selectList("Case.findAllCasesDueToExpireByCronExp", cronExp);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new CaseVo[0];
@@ -462,7 +462,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 
 	public TaskVo[] findAllWorkItemsDueToStartByCronExp(String cronExp) {
 		@SuppressWarnings("unchecked")
-	    List<TaskVo> list = getSqlMapClientTemplate().queryForList("findAllWorkItemsDueToStartByCronExp", cronExp);
+	    List<TaskVo> list = getSqlSession().selectList("Case.findAllWorkItemsDueToStartByCronExp", cronExp);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new TaskVo[0];
@@ -475,7 +475,7 @@ public class CaseSqlMapDao extends SqlMapClientDaoSupport implements CaseDao {
 	
 	public String[] findAllExistingOpenCaseCronExp() {
 		@SuppressWarnings("unchecked")
-	    List<String> list = getSqlMapClientTemplate().queryForList("findAllExistingOpenCaseCronExp", null);
+	    List<String> list = getSqlSession().selectList("Case.findAllExistingOpenCaseCronExp", null);
 
 	    if (null == list || list.isEmpty() ) {
 	    	return new String[0];

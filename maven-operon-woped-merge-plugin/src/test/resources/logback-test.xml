@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+	<!-- Root level DEBUG, written to the console; pattern with the caller's class and line number. -->
+	<appender name="stdout" class="ch.qos.logback.core.ConsoleAppender">
+		<encoder>
+			<pattern>%d %5p (%c:%L) - %m%n</pattern>
+		</encoder>
+	</appender>
+
+	<root level="DEBUG">
+		<appender-ref ref="stdout"/>
+	</root>
+
+	<!-- Nothing at all from the package noModule (log4j level FATAL). -->
+	<logger name="noModule" level="OFF"/>
+</configuration>

@@ -744,7 +744,7 @@ Expected (the baseline of [Plan 1](261125-2110-rebuild-hoodox-commons-module.md)
   baseline this plan keeps.
 
 ### Blocked by this plan (cannot start until this is done)
-- [Upgrade Java, libraries and Maven](../261125-2113-upgrade-java-libraries-and-maven-to-latest.md) (loop #4) — waits on this plan:
+- [Upgrade Java, libraries and Maven](261125-2113-upgrade-java-libraries-and-maven-to-latest.md) (loop #4) — waits on this plan:
   it is to be re-planned to run on MySQL 9.7 with this plan's driver, settings and compose service.
 - [Postgres support](../261125-2112-convert-operon-from-mysql-to-postgres.md) (loop #3) — goes last; to be re-reviewed so that it
   adds Postgres beside MySQL (user, 2026-11-27) rather than replacing it.

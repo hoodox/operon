@@ -5,103 +5,40 @@
 	<parent>
 		<groupId>com.hoodox.operon</groupId>
 		<artifactId>operon-parent</artifactId>
-		<version>1.0.1</version>
+		<version>2.0.0</version>
 		<relativePath>../parent-pom</relativePath>			
 	</parent>			
 	<artifactId>operon</artifactId>
 	<packaging>jar</packaging>
 	<name>Operon Workflow Framework</name>
 	<properties>
-		<activation.version>1.1</activation.version>	
-		<bsf.version>2.3.0</bsf.version>
-		<bsh.version>2.0b1</bsh.version>
-		<bsh-bsf.version>1.2b7</bsh-bsf.version>
-		<commons-beanutils.version>1.7.0</commons-beanutils.version>
-		<commons-collections.version>3.2</commons-collections.version>
-		<commons-dbcp.version>1.2.1</commons-dbcp.version>
-		<commons-dbutils.version>1.1</commons-dbutils.version>
-		<commons-digester.version>2.0</commons-digester.version>		
-		<commons-lang.version>2.3</commons-lang.version>
-		<commons-pool.version>1.3</commons-pool.version>
-		<ibatis.version>2.3.4.726</ibatis.version>
-		<log4j.version>1.2.14</log4j.version>
+		<bsh.version>2.1.1</bsh.version>
+		<commons-lang3.version>3.22.0</commons-lang3.version>
 		<mysql-connector-j.version>26.10.0</mysql-connector-j.version>
 		<opnmlJAXB.version>${project.version}</opnmlJAXB.version>
-		<quartz.version>1.8.6</quartz.version>					
-		<hoodox-commons.version>1.0.2</hoodox-commons.version>
-		<slf4j.version>1.6.6</slf4j.version>
-		<jaxb-impl.version>2.3.9</jaxb-impl.version>
-		<spring.version>2.5.6.SEC03</spring.version>
-		<testng.version>5.8</testng.version>		
-		<xercesImpl.version>2.7.1</xercesImpl.version>						
-		<!-- build plugins -->
-		<maven-surefire-plugin.version>2.4.3</maven-surefire-plugin.version>		
+		<quartz.version>2.5.2</quartz.version>					
+		<hoodox-commons.version>2.0.0</hoodox-commons.version>
+		<slf4j.version>2.0.20</slf4j.version>
+		<logback.version>1.6.8</logback.version>
+		<jaxb-runtime.version>4.0.9</jaxb-runtime.version>
+		<spring.version>7.1.0</spring.version>
+		<mybatis.version>3.6.0</mybatis.version>
+		<mybatis-spring.version>4.1.0</mybatis-spring.version>
+		<HikariCP.version>7.1.0</HikariCP.version>
+		<testng.version>7.12.0</testng.version>
 	</properties>
 	
 	<dependencies>								
 		<dependency>
-			<groupId>bsf</groupId>
-			<artifactId>bsf</artifactId>
-			<version>${bsf.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>bsh</groupId>
+			<groupId>io.github.beanshell</groupId>
 			<artifactId>bsh</artifactId>
 			<version>${bsh.version}</version>
 		</dependency>
 		<dependency>
-			<groupId>bsh</groupId>
-			<artifactId>bsh-bsf</artifactId>
-			<version>${bsh-bsf.version}</version>
-		</dependency>						
-		<dependency>
-			<groupId>commons-beanutils</groupId>
-			<artifactId>commons-beanutils</artifactId>
-			<version>${commons-beanutils.version}</version>
-			<type>jar</type>
-		</dependency>		
-		<dependency>
-			<groupId>commons-collections</groupId>
-			<artifactId>commons-collections</artifactId>
-			<version>${commons-collections.version}</version>
-			<type>jar</type>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-lang3</artifactId>
+			<version>${commons-lang3.version}</version>
 		</dependency>
-		<dependency>
-			<groupId>commons-dbcp</groupId>
-			<artifactId>commons-dbcp</artifactId>
-			<version>${commons-dbcp.version}</version>
-			<type>jar</type>
-		</dependency>		
-		<dependency>
-			<groupId>commons-dbutils</groupId>
-			<artifactId>commons-dbutils</artifactId>
-			<version>${commons-dbutils.version}</version>
-			<type>jar</type>
-		</dependency>
-		<dependency>
-			<!-- should remove this later, no longer use--> 
-			<groupId>commons-digester</groupId>
-			<artifactId>commons-digester</artifactId>
-			<version>${commons-digester.version}</version>
-			<type>jar</type>
-		</dependency>
-		<dependency>
-			<groupId>commons-lang</groupId>
-			<artifactId>commons-lang</artifactId>
-			<version>${commons-lang.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>commons-pool</groupId>
-			<artifactId>commons-pool</artifactId>
-			<version>${commons-pool.version}</version>
-			<type>jar</type>
-		</dependency>
-		<dependency>
-			<groupId>org.apache.ibatis</groupId>
-  			<artifactId>ibatis-sqlmap</artifactId>		
-			<version>${ibatis.version}</version>
-			<type>jar</type>
-		</dependency>		
 		<dependency>
 			<groupId>com.hoodox.commons</groupId>
 			<artifactId>hoodox-commons</artifactId>
@@ -113,29 +50,26 @@
 			<version>${opnmlJAXB.version}</version>
 		</dependency>
 		<dependency>
-			<!-- Use for runtime -->
-			<groupId>javax.activation</groupId>
-			<artifactId>activation</artifactId>
-			<version>${activation.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>junit</groupId>
-			<artifactId>junit</artifactId>
-			<version>3.8.1</version>
-			<scope>test</scope>
-		</dependency>
-		<dependency>
-			<groupId>log4j</groupId>
-			<artifactId>log4j</artifactId>
-			<version>${log4j.version}</version>
-			<type>jar</type>
-		</dependency>
-		<dependency>
 			<groupId>com.mysql</groupId>
 			<artifactId>mysql-connector-j</artifactId>
 			<version>${mysql-connector-j.version}</version>
 			<type>jar</type>
 		</dependency>		
+		<dependency>
+			<groupId>org.mybatis</groupId>
+			<artifactId>mybatis</artifactId>
+			<version>${mybatis.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.mybatis</groupId>
+			<artifactId>mybatis-spring</artifactId>
+			<version>${mybatis-spring.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.zaxxer</groupId>
+			<artifactId>HikariCP</artifactId>
+			<version>${HikariCP.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>org.quartz-scheduler</groupId> 
 			<artifactId>quartz</artifactId> 
@@ -147,22 +81,17 @@
 			<version>${slf4j.version}</version>
 		</dependency>
 		<dependency>
-		    <groupId>org.slf4j</groupId>
-		    <artifactId>slf4j-log4j12</artifactId>
-		    <version>${slf4j.version}</version>
+			<groupId>ch.qos.logback</groupId>
+			<artifactId>logback-classic</artifactId>
+			<version>${logback.version}</version>
+			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<!-- JAXB runtime: no longer in the JDK since Java 11 -->
-			<groupId>com.sun.xml.bind</groupId>
-			<artifactId>jaxb-impl</artifactId>
-			<version>${jaxb-impl.version}</version>
+			<groupId>org.glassfish.jaxb</groupId>
+			<artifactId>jaxb-runtime</artifactId>
+			<version>${jaxb-runtime.version}</version>
 			<scope>runtime</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework</groupId>
-			<artifactId>spring</artifactId>
-			<version>${spring.version}</version>
-			<type>jar</type>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework</groupId>
@@ -183,12 +112,6 @@
 		</dependency>
 		<dependency>
 			<groupId>org.springframework</groupId>
-			<artifactId>spring-context-support</artifactId>
-			<version>${spring.version}</version>
-			<type>jar</type>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework</groupId>
 			<artifactId>spring-core</artifactId>
 			<version>${spring.version}</version>
 			<type>jar</type>
@@ -196,12 +119,6 @@
 		<dependency>
 			<groupId>org.springframework</groupId>
 			<artifactId>spring-jdbc</artifactId>
-			<version>${spring.version}</version>
-			<type>jar</type>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework</groupId>
-			<artifactId>spring-orm</artifactId>
 			<version>${spring.version}</version>
 			<type>jar</type>
 		</dependency>
@@ -221,24 +138,12 @@
 		<dependency>
 			<groupId>org.testng</groupId>
 			<artifactId>testng</artifactId>
-			<classifier>jdk15</classifier>
 			<version>${testng.version}</version>
 			<scope>test</scope>
 		</dependency>		
-		<dependency>
-			<!-- Use for runtime -->
-			<groupId>xerces</groupId>
-			<artifactId>xercesImpl</artifactId>
-			<version>${xercesImpl.version}</version>
-			<type>jar</type>
-		</dependency>
 	</dependencies>
 	<build>
 		<resources>
-			<resource>
-				<directory>src/main/java</directory>
-				<includes><include>**/*.xml</include></includes>
-			</resource>
 			<resource>
 				<directory>src/resources</directory>
 			</resource>
@@ -247,13 +152,18 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
-				<version>${maven-surefire-plugin.version}</version>
 				<configuration>
 					<!-- known baseline failures, see the plan's "Test results today" -->
 					<testFailureIgnore>true</testFailureIgnore>
-					<suiteXmlFiles>
-						<suiteXmlFile>${basedir}/src/test/resources/testng.xml</suiteXmlFile>
-					</suiteXmlFiles>
+					<!-- the tests that run in every build; surefire 3.6 cannot read TestNG suite files -->
+					<includes>
+						<include>com/hoodox/operon/helper/jaxb/OpnmlJaxHelperTest.java</include>
+						<include>com/hoodox/operon/wfnet/CaseTypeManagerTest.java</include>
+						<include>com/hoodox/operon/helper/bsf/BsfExpressionEvaluatorCharacterizationTest.java</include>
+						<include>com/hoodox/operon/quartz/QuartzSchedulingCharacterizationTest.java</include>
+						<include>com/hoodox/operon/helper/jaxb/JaxbRoundTripCharacterizationTest.java</include>
+						<include>com/hoodox/operon/helper/jaxb/WopedJaxbMergeHelperTest.java</include>
+					</includes>
 				</configuration>
 			</plugin>
 		</plugins>
@@ -267,10 +177,11 @@
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-surefire-plugin</artifactId>
 						<configuration>
-							<suiteXmlFiles combine.self="override">
-								<suiteXmlFile>${basedir}/src/test/resources/testng.xml</suiteXmlFile>
-								<suiteXmlFile>${basedir}/src/test/resources/testng-db.xml</suiteXmlFile>
-							</suiteXmlFiles>
+							<!-- adds the tests that need the MySQL database to the list above -->
+							<includes combine.children="append">
+								<include>com/hoodox/operon/persistence/CaseDaoCharacterizationTest.java</include>
+								<include>com/hoodox/operon/workflow/WorkflowEngineTest.java</include>
+							</includes>
 						</configuration>
 					</plugin>
 				</plugins>

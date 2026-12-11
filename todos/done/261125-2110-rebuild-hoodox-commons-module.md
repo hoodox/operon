@@ -18,7 +18,7 @@ Rebuilding the library is not enough on its own. A trial build on the machine's 
 on 2026-11-25 in a scratch copy of the repo with an empty local Maven repository) found eight more blockers. This plan fixes
 **only what the new platform needs to build and run the code on the installed JDK 21**, keeping the old library versions wherever
 they still work. Everything else (Java 25, Spring, Quartz, MyBatis, Jakarta JAXB and the rest) belongs to
-[the upgrade plan](../261125-2113-upgrade-java-libraries-and-maven-to-latest.md).
+[the upgrade plan](261125-2113-upgrade-java-libraries-and-maven-to-latest.md).
 
 **Rule for this whole effort (user, 2026-11-26): modernisation keeps every feature behaving exactly as the code does today.** No
 feature code changes here. Two of the repo's own non-database tests do not pass on the code as committed (see *Approach → Test
@@ -761,7 +761,7 @@ None.
 ### Blocked by this plan (cannot start until this is done)
 - [Convert Operon from MySQL to PostgreSQL](../261125-2112-convert-operon-from-mysql-to-postgres.md) — PLANNED;
   **blocked** (needs a building repo and the `db-tests` profile)
-- [Upgrade Java, libraries and Maven to latest](../261125-2113-upgrade-java-libraries-and-maven-to-latest.md) — APPROVED /
+- [Upgrade Java, libraries and Maven to latest](261125-2113-upgrade-java-libraries-and-maven-to-latest.md) — APPROVED /
   RE-REVIEW DONE; **blocked** (upgrades start from this baseline; its step 5 carries over step 8's inline `globalBindings` and
   catalog, 2026-11-26)
 - [Give a step that is restarted at server startup a fresh retry timer](../backlog/261126-0816-reset-the-retry-timer-when-a-step-is-restarted-at-startup.md)
