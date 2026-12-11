@@ -1,6 +1,6 @@
 # Plan: Upgrade Operon to OpenJDK 25 and the latest stable libraries, Maven plugins and Maven
 
-**Status:** IN PROGRESS / RE-REVIEW DONE
+**Status:** IN PROGRESS / NEEDS RE-REVIEW
 **Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
 **Review model:** opus, high
 
@@ -1692,3 +1692,10 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   value changes. The plan's differences are therefore five, everywhere they are listed. To build: a `d5` test method in
   `BsfExpressionEvaluatorCharacterizationTest` and a fifth item in the README release notes. No adapter.
 - 2026-12-10 (operon): built as `b6b2a87` (test `d5`, README item 5; normal build 60 tests, database run 86, same known failures). Correction to the note above: the change is not only for a true value; `==` between two separate Boolean objects holding the same value is now true, so `a == Boolean.FALSE` with `a = new Boolean(false)` also flips from false to true.
+- 2026-12-11 (operon): the user accepted the whitespace-only change in the merge plugin's output file.
+- 2026-12-11 (operon): IN PROGRESS / NEEDS RE-REVIEW — Open question 4 answered by the user: move to BeanShell 3.0.0 (final,
+  released 2026-12-03) instead of 2.1.1. The user was told what the planning comparison and BeanShell's own notes show: a map
+  read like a field now works, some implicit conversions and a missing variable in string concatenation are now errors, error
+  messages are worded differently, and the 2.x line gets no further work. The accepted exception to the no-behaviour-change
+  rule therefore becomes BeanShell 3.0.0's own differences, each of which must be found, pinned by a test and named in the
+  release notes. Re-review first, then build.
