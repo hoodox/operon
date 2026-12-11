@@ -63,7 +63,7 @@ as "Failures: 1, Errors: 1".
 ### Guard expressions now run on BeanShell 2.1.1
 Guard expressions on out-arcs now run on BeanShell `io.github.beanshell:bsh` 2.1.1 instead of BSF 2.3.0 with BeanShell 2.0b1
 (which falls in the range of CVE-2016-2510). The `bsf:bsf` and `bsh:bsh-bsf` jars are no longer dependencies. Guards that are a
-bare Boolean attribute name, as in every net shipped with Operon, behave as before. Six things differ:
+bare Boolean attribute name, as in every net shipped with Operon, behave as before. Seven things differ:
 1. `==` between strings still compares objects, not text, but BeanShell now shares one String object per literal text, as Java
    does. So `status == "APPROVED"` with a String attribute `status` that holds a Java string literal, a constant or an interned
    string used to be false (arc not taken) and is now true (arc taken); `s == String.valueOf("x")` and `"x" == "x"` flip the same
@@ -77,11 +77,14 @@ bare Boolean attribute name, as in every net shipped with Operon, behave as befo
    and prefix are unchanged.
 4. `&`, `|` and `^` between boolean values used to throw an `EvaluationException` ("unimplemented binary operator") and now give
    a result, e.g. `flag & true` with `flag` = true is 1 and `true ^ true` is 0. Only a guard that fails today starts working.
-5. `==` between two separate Boolean objects that hold the same value is now true. With an attribute `a` made with
-   `new Boolean(true)`, or read back by Java deserialization, `a == Boolean.TRUE` used to be false (arc not taken) and is now
-   true (arc taken); the same goes for `Boolean.FALSE` and `Boolean.valueOf(..)`. Nothing changes when `a` is the shared
-   `Boolean.TRUE` or `Boolean.FALSE` (what autoboxing gives), or for guards such as `a`, `a == true` or `a != Boolean.TRUE`.
-6. Some Java that used to throw an `EvaluationException` now runs, e.g. `Arrays.asList(1, 2).size() == 2` (a varargs call) and
+5. `==` against a Boolean read from a field or method, such as `Boolean.TRUE`, `Boolean.valueOf(..)` or `m.get("k")`, is now
+   true when both sides hold the same value, even if they are separate objects; `a == b` between two attributes is unchanged.
+   For example, with an attribute `a` made with `new Boolean(true)`, or read back by Java deserialization, `a == Boolean.TRUE`
+   used to be false (arc not taken) and is now true (arc taken). Guards such as `a`, `a == true`, `a != Boolean.TRUE` and
+   `a == new Boolean(true)` give the same result as before.
+6. A whole number too big for `int` (but not for `long`), written without `L`, which Java does not allow, used to throw an
+   `EvaluationException` and now silently wraps around: `99999999999` gives 1215752191, and `3000000000 > 0` is false. Write `3000000000L`.
+7. Some Java that used to throw an `EvaluationException` now runs, e.g. `Arrays.asList(1, 2).size() == 2` (a varargs call) and
    `x = new ArrayList<String>(); x.isEmpty()`.
 Unchanged: a guard attribute whose value is `null` still fails with a `NullPointerException`; guard expressions can still run any
 Java, so net files must come from a trusted source.

@@ -24,8 +24,8 @@ import org.testng.annotations.Test;
  * surefire 2.4.3) brings a BeanShell of its own that would otherwise be loaded in front of the
  * one the application ships, and would give other answers for d1 and d2 below.
  * <p>
- * The methods d1, d2, d3, d4 and d5 pin the five differences that come with the BeanShell library
- * itself; the comment on each says what it gives today.
+ * The methods d1 to d6 pin differences that come with the BeanShell library itself; the comment
+ * on each says what it gives today.
  */
 public class BsfExpressionEvaluatorCharacterizationTest {
 
@@ -262,7 +262,7 @@ public class BsfExpressionEvaluatorCharacterizationTest {
 	}
 
 	//=========================================================
-	// The five differences that come with the BeanShell library
+	// The differences that come with the BeanShell library
 	//=========================================================
 
 	/**
@@ -317,10 +317,11 @@ public class BsfExpressionEvaluatorCharacterizationTest {
 	}
 
 	/**
-	 * D5: == between a Boolean attribute that is an object of its own (made with new Boolean(..), or read back by Java
-	 * deserialization) and Boolean.TRUE, Boolean.FALSE or Boolean.valueOf(..) of the same value. Accepted difference of
-	 * BeanShell 2.1.1: today (bsh 2.0b1 via BSF 2.3.0) 0, now 1. With the shared Boolean.TRUE (the last assertion) it is
-	 * 1 on both.
+	 * D5: == against a Boolean read from a field or method (Boolean.TRUE, Boolean.FALSE, Boolean.valueOf(..), a map's
+	 * get, a getter) when both sides hold the same value but are separate objects, for example an attribute made with
+	 * new Boolean(..) or read back by Java deserialization. Accepted difference of BeanShell 2.1.1: today (bsh 2.0b1 via
+	 * BSF 2.3.0) 0, now 1. == between two attributes is unchanged. With the shared Boolean.TRUE (the last assertion) it
+	 * is 1 on both.
 	 */
 	@Test
 	@SuppressWarnings({ "deprecation", "removal" }) // new Boolean(..) is the point: an object other than the shared one
@@ -330,5 +331,15 @@ public class BsfExpressionEvaluatorCharacterizationTest {
 		Assert.assertEquals(eval("a == Boolean.valueOf(true)", "a", new Boolean(true)), 1);
 		// control: the shared object, the same today and now
 		Assert.assertEquals(eval("a == Boolean.TRUE", "a", Boolean.TRUE), 1);
+	}
+
+	/**
+	 * D6: a whole number too big for int, written without L (which Java does not allow). Difference of BeanShell 2.1.1:
+	 * today (bsh 2.0b1 via BSF 2.3.0) an EvaluationException, now the number silently wraps around.
+	 */
+	@Test
+	public void d6WholeNumberTooBigForIntWraps() throws Exception {
+		Assert.assertEquals(eval("99999999999"), 1215752191);
+		Assert.assertEquals(eval("3000000000 > 0"), 0);
 	}
 }
