@@ -1,7 +1,7 @@
 # Plan: Fix the WoPeD clean-up for XOR splits and subnet doors
 
-**Status:** IN PROGRESS
-**Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
+**Status:** DONE
+**Loop:** [Modernise Operon](../261126-0754-modernise-operon-loop.md)
 
 ## Context
 
@@ -15,7 +15,7 @@ subnet as a net whose start and end are reference places (an "InReference" and a
 its parent net).
 
 Two faults in that clean-up make two of the repo's original tests fail on `master` (recorded as the baseline in
-[Plan 1, *Test results today*](done/261125-2110-rebuild-hoodox-commons-module.md); unchanged through #0 and #4):
+[Plan 1, *Test results today*](261125-2110-rebuild-hoodox-commons-module.md); unchanged through #0 and #4):
 
 1. **XOR splits are never merged.** The list of operator types to merge names `AND_join_XOR_split` (108) twice and never
    `XOR_split` (104). So `OpnmlJaxHelperTest.testCleanupWoped_OR_Split_forOperon` (net `META-INF/OR-Split.pnml`, two transitions
@@ -233,7 +233,7 @@ each with its own empty local Maven repository), OpenJDK 25, Maven wrapper 3.10.
 | Normal build, `hoodox-commons` / plugin | 28/0 and 1/0 | the same | the same |
 | `-Pdb-tests`, `operon` | `Tests run: 88, Failures: 1, Errors: 6` | `Tests run: 88, Failures: 0, Errors: 5` | `default-test` 83/0/0, then `engine-tests` 5/0/0: 88 run, 0 failures, 0 errors |
 
-The per-test lists (one line per executed method, as in [#4's Verification](done/261125-2113-upgrade-java-libraries-and-maven-to-latest.md))
+The per-test lists (one line per executed method, as in [#4's Verification](261125-2113-upgrade-java-libraries-and-maven-to-latest.md))
 differ in exactly two lines, in both runs: `testCleanupWoped_OR_Split_forOperon` and `testLoadCaseTypeManager` go from
 not passing to `PASS`. Every other test, the JAXB round-trip characterization test (`test2.xml` snapshot included) and the DAO,
 Quartz and expression characterization tests, gives the same result.
@@ -358,7 +358,7 @@ Expected:
 - Run time: the `-Pdb-tests` run takes about 6 to 9 minutes, almost all of it the engine tests (`WorkflowEngineTest` took
   358 s and 500 s in two runs while planning; `testOpenCaseCancelOrderRoute` waits for the net's 5-minute scheduler, so the
   time depends on the clock); `default-test` takes under a minute.
-- Same tests otherwise: with the per-test list script of [#4's Verification](done/261125-2113-upgrade-java-libraries-and-maven-to-latest.md)
+- Same tests otherwise: with the per-test list script of [#4's Verification](261125-2113-upgrade-java-libraries-and-maven-to-latest.md)
   (*Same tests before and after the Surefire change*), the lists of `master` and of the branch differ only in these lines
   becoming `PASS`: `OpnmlJaxHelperTest#testCleanupWoped_OR_Split_forOperon` and `CaseTypeManagerTest#testLoadCaseTypeManager`
   (normal: 91 lines), and in `-Pdb-tests` (88 `operon` lines) also the 5 `WorkflowEngineTest` methods.
@@ -401,12 +401,12 @@ of the two Surefire runs (*Approach → What the proof showed*).
 ## Dependencies
 
 ### Blocks this plan (must be done first)
-- [#0 Upgrade MySQL](done/261127-2341-upgrade-mysql-to-a-supported-version.md) — DONE, merged (`cb1e300`); **not blocking**.
-- [#4 Upgrade Java, libraries and Maven](done/261125-2113-upgrade-java-libraries-and-maven-to-latest.md) — DONE, merged
+- [#0 Upgrade MySQL](261127-2341-upgrade-mysql-to-a-supported-version.md) — DONE, merged (`cb1e300`); **not blocking**.
+- [#4 Upgrade Java, libraries and Maven](261125-2113-upgrade-java-libraries-and-maven-to-latest.md) — DONE, merged
   (`3b4a43f`); **not blocking** (this plan is cut from it).
 
 ### Blocked by this plan (cannot start until this is done)
-- [#3 Add Postgres alongside MySQL](261125-2112-convert-operon-from-mysql-to-postgres.md) — IN PROGRESS / RE-REVIEW DONE, to be
+- [#3 Add Postgres alongside MySQL](../261125-2112-convert-operon-from-mysql-to-postgres.md) — IN PROGRESS / RE-REVIEW DONE, to be
   re-planned after #4; **blocked** (the user's order: fix the unit tests on MySQL first, Postgres last; #3's test baseline
   should be this plan's results).
 
@@ -428,3 +428,4 @@ of the two Surefire runs (*Approach → What the proof showed*).
   build is dispatched.
 - 2026-12-13 (operon): IN PROGRESS — dispatched to a builder subagent (sonnet, high) on branch `modernise-operon-5-woped-cleanup`, cut from `master`. Push, pull request and merge are confirmed with the user afterwards.
 - 2026-12-13 (operon): BUILT — builder subagent, branch `modernise-operon-5-woped-cleanup`, commit 4685371 (the two `WopedJAXBHelper.java` edits and the `db-tests` pom change in one commit; `git diff --stat 3b4a43f -- '*.java' '*pom.xml'`: `WopedJAXBHelper.java` 4 insertions, 3 deletions; `operon/pom.xml` 14 insertions, 1 deletion). Verification run on the finished branch: normal build `BUILD SUCCESS`, hoodox-commons 28/0/0, operon 62/0/0, plugin 1/0/0, no `engine-tests` execution; `-Pdb-tests` (freshly reset MySQL) `BUILD SUCCESS` in 6:43 min, `default-test` 83/0/0 then `engine-tests` 5/0/0 (`WorkflowEngineTest` 371 s), 88 run, 0 failures, 0 errors; the 8 report classes all `Failures: 0, Errors: 0`. Per-test lists compared with the `3b4a43f` lists from planning: normal 91 lines, differing only in `testCleanupWoped_OR_Split_forOperon` and `testLoadCaseTypeManager` becoming `PASS`; `-Pdb-tests` 88 `operon` lines, differing in those two and the 5 `WorkflowEngineTest` methods becoming `PASS`. Small factual corrections: in the file at `3b4a43f` the repeated list line is at `WopedJAXBHelper.java:112` before the import (as planned), and the Edit 2 `if` line text occurs twice (`:327`, `:348`), only the first is changed; the Verification command `git diff --stat master` compares against a local `master` that is behind `3b4a43f`, so `3b4a43f` was used. Not pushed; no pull request yet.
+- 2026-12-13 (operon): DONE — implemented (`4685371`), verified by the builder and an independent audit (fresh clone: normal build 28/62/1 tests with no failures; database run 83 + 5 = 88 with no failures; every workflow file in the repo compared before and after), supported by an independent review against the design document, pull request raised: https://github.com/hoodox/operon/pull/6. Archived to `todos/done/`.
