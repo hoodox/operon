@@ -4,6 +4,7 @@ import static com.hoodox.operon.helper.jaxb.woped.WopedConst.TOOLSPECIFIC_NAME_W
 import static com.hoodox.operon.helper.jaxb.woped.WopedConst.TRANSITION_OPERATOR_AND_join_XOR_split;
 import static com.hoodox.operon.helper.jaxb.woped.WopedConst.TRANSITION_OPERATOR_XOR_join;
 import static com.hoodox.operon.helper.jaxb.woped.WopedConst.TRANSITION_OPERATOR_XOR_join_AND_split;
+import static com.hoodox.operon.helper.jaxb.woped.WopedConst.TRANSITION_OPERATOR_XOR_split;
 import static com.hoodox.operon.helper.jaxb.woped.WopedConst.TRANSITION_OPERATOR_XOR_split_join;
 import static com.hoodox.operon.helper.jaxb.woped.WopedConst.TRANSITION_OPERATOR_subprocess;
 
@@ -109,7 +110,7 @@ public class WopedJAXBHelper {
 						.getType();
 				if ((operatorType == TRANSITION_OPERATOR_AND_join_XOR_split)
 						|| (operatorType == TRANSITION_OPERATOR_XOR_join)
-						|| (operatorType == TRANSITION_OPERATOR_AND_join_XOR_split)
+						|| (operatorType == TRANSITION_OPERATOR_XOR_split)
 						|| (operatorType == TRANSITION_OPERATOR_XOR_join_AND_split)
 						|| (operatorType == TRANSITION_OPERATOR_XOR_split_join)) {
 					duplicateTransHolder.addTransition(aTrans);
@@ -319,12 +320,11 @@ public class WopedJAXBHelper {
 			if (anArc.getSource() instanceof PlaceType) {
 				aPlace = (PlaceType) anArc.getSource();
 
-			} else {
-				// target must be a place then
+			} else if (anArc.getTarget() instanceof PlaceType) {
 				aPlace = (PlaceType) anArc.getTarget();
 			}
 
-			if (aPlace.getId().startsWith(PLACE_ID_center_place)) {
+			if (aPlace != null && aPlace.getId().startsWith(PLACE_ID_center_place)) {
 				centerPlaceArcs.add(anArc);
 			}
 

@@ -180,9 +180,22 @@
 							<!-- adds the tests that need the MySQL database to the list above -->
 							<includes combine.children="append">
 								<include>com/hoodox/operon/persistence/CaseDaoCharacterizationTest.java</include>
-								<include>com/hoodox/operon/workflow/WorkflowEngineTest.java</include>
 							</includes>
 						</configuration>
+						<executions>
+							<!-- the engine tests in a run of their own, so that they never start while the DAO test's rows are in the database -->
+							<execution>
+								<id>engine-tests</id>
+								<goals>
+									<goal>test</goal>
+								</goals>
+								<configuration>
+									<includes combine.self="override">
+										<include>com/hoodox/operon/workflow/WorkflowEngineTest.java</include>
+									</includes>
+								</configuration>
+							</execution>
+						</executions>
 					</plugin>
 				</plugins>
 			</build>

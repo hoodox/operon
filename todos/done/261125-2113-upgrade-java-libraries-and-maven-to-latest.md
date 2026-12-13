@@ -527,7 +527,7 @@ What changes in the reports, and what does not (checked 2026-12-09, below):
   `emailable-report.html`, `testng-failed.xml`) are no longer written; nothing in this plan reads them.
 - **Data-provider runs are named differently.** The 12 runs of `JaxbRoundTripCharacterizationTest.roundTripGivesTheSameDocument`
   are reported as `roundTripGivesTheSameDocument(java.lang.String, java.lang.String)[0]` ... `[11]` instead of
-  `roundTripGivesTheSameDocument[<file>, <package>](../1)` ... `(12)`; the data provider is a fixed array, so run `[i]` is the
+  `roundTripGivesTheSameDocument[<file>, <package>](1)` ... `(12)`; the data provider is a fixed array, so run `[i]` is the
   same file as run `(i+1)`.
 - **Class order** is not fixed by a suite file any more. The results do not depend on it: `CaseDaoCharacterizationTest` empties
   the `operon_*` tables before and after it runs, `WorkflowEngineTest` stops while building the engine, and the other classes do
