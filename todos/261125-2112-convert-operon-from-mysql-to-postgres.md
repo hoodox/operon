@@ -734,3 +734,7 @@ None. It is the last entry of the loop.
   added after their MySQL statements by a script, each checked with `diff` against its original (only the plan's changes; 187 lines
   added, 0 removed; MySQL statements untouched). Step 4: `postgresql.version` 42.7.15, `runtime` dependency, `postgres` profile
   (`operon.db=postgres`). Step 5: `operon-dataAccessContext-postgres.xml`, `jdbc-postgres.properties`. Test sources compile.
+- 2026-12-14 (operon): BUILD steps 4-7 done. Commits: step 4 pom `744217d`, step 5 wiring `21d7302`, step 6 retry fix `2b379e7`, step 7 tests
+  (next commit). Step 6 follows the plan's snippets exactly (private overloads, `_scheduleJob`, held trigger, `afterCompletion`); the
+  other callers keep their behaviour. Step 7: `OperonBaseTest` and `CaseDaoCharacterizationTest` read `operon.db`; the DAO test alone
+  passes 21 of 21 on MySQL (`-Pdb-tests`) and 21 of 21 on Postgres (`-Pdb-tests,postgres`). The full runs come after the README.
