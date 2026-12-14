@@ -1,6 +1,6 @@
 # Plan: Add PostgreSQL support alongside MySQL
 
-**Status:** PLANNED
+**Status:** IN PROGRESS
 **Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
 
 ## Context
@@ -719,3 +719,8 @@ None. It is the last entry of the loop.
   Quartz 2, MySQL 9.7, 88 passing database tests) as *Add PostgreSQL support alongside MySQL*; the old text and its
   approval are replaced. Proved in a scratch copy: 88 of 88 database tests pass on MySQL and on Postgres (62 in the normal build); every MySQL statement unchanged and the 13 Postgres copies picked by `databaseId`; ids from MySQL id tables and Postgres sequences inside transactions; the retry fix with real Quartz 2 (Postgres 20 of 300 failures today, 0 with the fix; MySQL 0 and 0). ERD and sequence diagrams self-approved (owning team),
   checked with `h:mermaid-check`. One open question (driver scope). Waiting for the user's approval; nothing built.
+- 2026-12-14 (operon): APPROVED — by the user (approved building this plan, with the plan's default for the open question: Operon brings
+  the PostgreSQL driver as a dependency, as it does the MySQL driver). Push, pull request and merge are confirmed with the user afterwards.
+- 2026-12-14 (operon): IN PROGRESS — dispatched to a builder subagent (sonnet, high) on branch `modernise-operon-3-postgres-support`, cut from
+  `master`. The seed and schema are copied from the unpushed local commit `9fa7b69`'s branch history as the plan says; that branch is kept
+  until this plan is merged.
