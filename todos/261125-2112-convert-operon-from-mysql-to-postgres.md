@@ -740,3 +740,14 @@ None. It is the last entry of the loop.
   passes 21 of 21 on MySQL (`-Pdb-tests`) and 21 of 21 on Postgres (`-Pdb-tests,postgres`). The full runs come after the README.
 - 2026-12-14 (operon): BUILD step 8 done (README: Building commands for both databases, the local PostgreSQL section without the
   "Until Plan 3" text, and a `### PostgreSQL` release note with what a host adds and the 10 differences). Next: Verification.
+- 2026-12-14 (operon): BUILD finished, Verification run on the branch (commits through `7029160`). MySQL files, `local` wiring, `jdbc.properties`,
+  `applicationContext.xml`, `compose.mysql.yaml`, `scripts/operon-mysql.sh` and `hoodox-commons` show no diff against `origin/master`; the
+  mapper diff removes 0 lines and has 13 `databaseId="postgres"` statements (187 lines added). Normal build: BUILD SUCCESS, hoodox-commons
+  28, operon 62, plugin 1, all with 0 failures and 0 errors. MySQL `-Pdb-tests`: 83 + 5 = 88, 0 failures, 0 errors, 7 min 28 s (per
+  class 27, 15, 8, 1, 10, 1, 21, 5). Postgres `-Pdb-tests,postgres`: 83 + 5 = 88, 0 failures, 0 errors, 9 min 46 s (same per-class
+  counts); no `<<< FAILURE`/`ERROR` line in the surefire reports; `config_repository` has 4 rows after `scripts/operon-db.sh reset`. A
+  throwaway check (not committed) loading the mapper through each wiring: Postgres wiring gives `databaseId` = `postgres`, 29 statements,
+  13 marked, `updateCaseStatus` runs `UPDATE operon_case SET CASE_STATUS=?, ...`; MySQL wiring gives `databaseId` null, 0 marked, and the
+  unchanged table-qualified `SET`. The retry-pattern trials were not repeated (the plan proves them in the scratch copy; the engine tests
+  above run on the fix on both databases). Deviation: `DROP COLLATION` sits after the table drops in the drop script (see the steps 1-2
+  note). Not done: push, pull request, merge (wait for the user).
