@@ -730,3 +730,7 @@ None. It is the last entry of the loop.
   real Postgres 19 of `scripts/operon-db.sh reset`: 4 `config_repository` rows with the plan's lengths and hashes; drop script then schema
   re-run cleanly. One correction to the plan: `DROP COLLATION IF EXISTS operon_ci;` goes after the `drop table` lines, not after
   `DROP FUNCTION`, because the tables still use the collation until they are dropped (placed before the sequences).
+- 2026-12-14 (operon): BUILD steps 3-5 done (commits `6a3f715` mapper, then pom, then wiring). Step 3: 13 `databaseId="postgres"` copies
+  added after their MySQL statements by a script, each checked with `diff` against its original (only the plan's changes; 187 lines
+  added, 0 removed; MySQL statements untouched). Step 4: `postgresql.version` 42.7.15, `runtime` dependency, `postgres` profile
+  (`operon.db=postgres`). Step 5: `operon-dataAccessContext-postgres.xml`, `jdbc-postgres.properties`. Test sources compile.
