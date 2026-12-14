@@ -738,3 +738,5 @@ None. It is the last entry of the loop.
   (next commit). Step 6 follows the plan's snippets exactly (private overloads, `_scheduleJob`, held trigger, `afterCompletion`); the
   other callers keep their behaviour. Step 7: `OperonBaseTest` and `CaseDaoCharacterizationTest` read `operon.db`; the DAO test alone
   passes 21 of 21 on MySQL (`-Pdb-tests`) and 21 of 21 on Postgres (`-Pdb-tests,postgres`). The full runs come after the README.
+- 2026-12-14 (operon): BUILD step 8 done (README: Building commands for both databases, the local PostgreSQL section without the
+  "Until Plan 3" text, and a `### PostgreSQL` release note with what a host adds and the 10 differences). Next: Verification.
