@@ -8,9 +8,9 @@ usage() {
 Usage: scripts/operon-db.sh <command>
 
   Command  Does
-  up       docker compose up -d --wait postgres (creates and loads the schema on first run)
+  up       docker compose up -d --wait postgres (creates and loads the schema and the sample data on first run)
   down     docker compose stop postgres (keeps the data)
-  reset    docker compose down -v then up (drops the volume: empty database, schema reloaded)
+  reset    docker compose down -v then up (drops the volume: the schema and the sample data are loaded again)
   psql     docker compose exec postgres psql -U tailorituser -d tailorit "$@"
   status   docker compose ps postgres
   logs     docker compose logs --tail=100 postgres
