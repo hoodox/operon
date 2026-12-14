@@ -19,6 +19,8 @@ import org.quartz.Trigger;
 import org.quartz.TriggerBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.hoodox.commons.configurable.ConfigurationHelper;
 import com.hoodox.commons.exceptions.BaseAppException;
@@ -1285,6 +1287,10 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 	 * @param activity
 	 */
 	public static void _autoTriggerFinishActivityUsingQuartzScheduler(Activity activity) {
+		_autoTriggerFinishActivityUsingQuartzScheduler(activity, false);
+	}
+
+	private static void _autoTriggerFinishActivityUsingQuartzScheduler(Activity activity, boolean whenTransactionEnds) {
 		org.quartz.Scheduler sched = Operon.getInstance().getScheduler();
 		Resource autoTrigResource = _getAutoTriggerResource(activity.getCaseType());
 		
@@ -1307,7 +1313,7 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 			// We can pass this to a
 			// MDB to do the processing here
 			//==========================
-			sched.scheduleJob(jobDetail, trigger);
+			_scheduleJob(sched, jobDetail, trigger, whenTransactionEnds);
 
 			
 		} catch (SchedulerException e) {
@@ -1330,6 +1336,10 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 	}
 	
 	public static void _setStartWorkItemTimerUsingQuartzScheduler(WorkItem workItem, String applicationName, Logger log) {
+		_setStartWorkItemTimerUsingQuartzScheduler(workItem, applicationName, log, false);
+	}
+
+	private static void _setStartWorkItemTimerUsingQuartzScheduler(WorkItem workItem, String applicationName, Logger log, boolean whenTransactionEnds) {
 		org.quartz.Scheduler sched = Operon.getInstance().getScheduler();
 		
 		TriggerContext timerTriggerCtx = new TriggerContext();
@@ -1359,7 +1369,7 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 		
 		
 		try {
-			sched.scheduleJob(jobDetail, trigger);
+			_scheduleJob(sched, jobDetail, trigger, whenTransactionEnds);
 			if(log.isDebugEnabled()) {
 				SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyy.MM.dd 'at' HH:mm:ss");
 				log.debug("Timer Transition " + workItem.getTaskVo().getWfnetTransitionRef() + "_"  + workItem.getTaskVo().getTaskId() + " will be triggered on (yyyy.MM.dd)" + simpleDateFormat.format(startTime));
@@ -1380,6 +1390,37 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 		
 	}
 	
+	/**
+	 * Start time of a job that is registered but held until its transaction ends.
+	 */
+	private static final Date HELD_UNTIL_TRANSACTION_ENDS = new Date(Long.MAX_VALUE / 2);
+
+	/**
+	 * Registers a Quartz job. With <code>whenTransactionEnds</code>, inside a Spring transaction, the job is
+	 * registered now (so a scheduling error still rolls the transaction back) but held, and gets its real
+	 * trigger once the transaction has committed or rolled back: the job changes rows this transaction has
+	 * just changed, so it must not start before they are released.
+	 */
+	private static void _scheduleJob(final org.quartz.Scheduler sched, JobDetail jobDetail, final Trigger trigger,
+			boolean whenTransactionEnds) throws SchedulerException {
+		if (!whenTransactionEnds || !TransactionSynchronizationManager.isSynchronizationActive()) {
+			sched.scheduleJob(jobDetail, trigger);
+			return;
+		}
+		sched.scheduleJob(jobDetail, TriggerBuilder.newTrigger().withIdentity(trigger.getKey())
+				.startAt(HELD_UNTIL_TRANSACTION_ENDS).build());
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCompletion(int status) {
+				try {
+					sched.rescheduleJob(trigger.getKey(), trigger);
+				} catch (SchedulerException e) {
+					LoggerFactory.getLogger(WorkflowCoreEngineImpl.class).error("Cannot release job " + trigger.getKey(), e);
+				}
+			}
+		});
+	}
+
 	public static void _kickOffAutoOrTimeTriggeredWorkItems(WorkItem[] workItems, String applicationName, Logger log) throws ResourceAccessDeniedException {
 		//======================================
 		// Check if Case is open
@@ -2329,7 +2370,7 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 			
 			if (Const.TRIGGER_TYPE_time.equalsIgnoreCase(transition.getTriggerType())
 					&& transition.getTriggerDelayDuration().isExplicit()) {
-				_setStartWorkItemTimerUsingQuartzScheduler(workItems[i], aCase.getApplicationName(), log);
+				_setStartWorkItemTimerUsingQuartzScheduler(workItems[i], aCase.getApplicationName(), log, true);
 				
 			}
 			
@@ -2402,7 +2443,7 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 		// finish the Activitivy
 		//============================
 		Activity activity = new Activity(this.applicationName, taskVo, caseType);
-		_autoTriggerFinishActivityUsingQuartzScheduler(activity);
+		_autoTriggerFinishActivityUsingQuartzScheduler(activity, true);
 		
 		
 	}
