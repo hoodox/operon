@@ -139,14 +139,21 @@ schema for MySQL are as they were. The statements of `CaseMapper.xml` that diffe
 
 One change is shared by both databases and has no visible effect on MySQL: the finish job of a retried work item, and the start
 jobs of timers of a resumed case, are now registered inside the transaction but start only after it has committed or rolled back
-(before, on PostgreSQL, such a job could start before the commit and fail with `DaoLockVersionException`).
+(before, on PostgreSQL, such a job could start before the commit and fail with `DaoLockVersionException`). The job is registered
+with the scheduler inside the transaction and released after the commit or rollback (Spring's transaction synchronisation, a
+callback after the transaction ends). With a Quartz JDBC job store under JTA (`JobStoreCMT`) the release therefore happens outside
+the transaction, and a host that switches Spring's transaction synchronisation off gets the previous behaviour: the job is
+scheduled at once.
 
 What still differs on PostgreSQL:
 1. Ids after a restart: MySQL hands out ids in blocks of ten per JVM, so a restart skips up to nine; PostgreSQL hands out one at a
    time. Neither reuses an id or gives back the ids of a rolled-back transaction.
 2. Text outside Latin-1: MySQL stores `?` for it (`rü€中` becomes `rü€?`); PostgreSQL stores it.
-3. Trailing spaces: in cron texts, scheduler names and workflow file names PostgreSQL ignores letter case, as MySQL does, but a
-   trailing space counts (`'s1 '` is not `'s1'`); Operon trims cron texts, so this needs hand-made data.
+3. Trailing spaces: in cron texts, scheduler names and the application name, server id and file name of a workflow file
+   (`config_repository`) PostgreSQL ignores letter case, as MySQL does, but a trailing space counts (`'s1 '` is not `'s1'`);
+   Operon trims cron texts, so this needs hand-made data. When two cron texts differ only in letter case,
+   `findAllExistingOpenCaseCronExp` returns one of the two spellings; which one, and the order of the rows, is arbitrary on both
+   databases (the query has no `order by`) and does not matter to the engine.
 4. Accents: MySQL treats `ü` as `y` and similar in those names; PostgreSQL does not.
 5. Database errors: the same Spring exception types; the SQL error carries PostgreSQL's SQLSTATE (`23505`) and error code `0`
    instead of MySQL's number (`1062`), and the message text is PostgreSQL's.
@@ -158,4 +165,6 @@ What still differs on PostgreSQL:
    but host code in an action that catches an SQL error and goes on would.
 9. Time zones: PostgreSQL stores instants (`timestamptz`); MySQL's `DATETIME` columns store the JVM's wall clock, so MySQL needs
    the JVM and the server in the same time zone and PostgreSQL does not.
-10. Ranges: ids above 2,147,483,647 and dates after January 2038 work on PostgreSQL only.
+10. Ranges: ids above 2,147,483,647 work on PostgreSQL only, and so do dates after January 2038 in the created and updated
+    timestamp columns (MySQL `TIMESTAMP`); the expiry, trigger, timeout and completion dates are `DATETIME` on MySQL and store
+    dates after 2038 there too.

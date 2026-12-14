@@ -110,7 +110,7 @@
 				operon_case.UPDATED_DATE=#{updatedDate}
 		WHERE operon_case.CASE_ID=#{caseId}
 			  AND LOCK_VERSION = #{currentLockVersion}
-    </update>
+    </update> 
 	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
 	<update id="updateCaseStatus" databaseId="postgres" parameterType="java.util.Map"> 
 		UPDATE operon_case 
@@ -119,7 +119,7 @@
 				UPDATED_DATE=#{updatedDate}
 		WHERE operon_case.CASE_ID=#{caseId}
 			  AND LOCK_VERSION = #{currentLockVersion}
-    </update> 
+    </update>
 
 	<select id="findAllExistingOpenCaseCronExp" resultType="java.lang.String">
 		(select operon_time_trigger_scheduler.CRON_EXP  

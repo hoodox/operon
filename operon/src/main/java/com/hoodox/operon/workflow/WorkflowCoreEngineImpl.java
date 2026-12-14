@@ -1391,9 +1391,10 @@ public class WorkflowCoreEngineImpl  implements WorkflowCoreEngine {
 	}
 	
 	/**
-	 * Start time of a job that is registered but held until its transaction ends.
+	 * Start time of a job that is registered but held until its transaction ends: 9999-12-31 23:59:59 UTC,
+	 * a value a Quartz JDBC job store with 13-digit time columns can hold.
 	 */
-	private static final Date HELD_UNTIL_TRANSACTION_ENDS = new Date(Long.MAX_VALUE / 2);
+	private static final Date HELD_UNTIL_TRANSACTION_ENDS = new Date(253402300799000L);
 
 	/**
 	 * Registers a Quartz job. With <code>whenTransactionEnds</code>, inside a Spring transaction, the job is
