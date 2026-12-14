@@ -751,3 +751,13 @@ None. It is the last entry of the loop.
   unchanged table-qualified `SET`. The retry-pattern trials were not repeated (the plan proves them in the scratch copy; the engine tests
   above run on the fix on both databases). Deviation: `DROP COLLATION` sits after the table drops in the drop script (see the steps 1-2
   note). Not done: push, pull request, merge (wait for the user).
+- 2026-12-14 (operon): AUDIT follow-ups applied (one commit, "Plan 3: audit follow-ups"). (1) The held start time of the retry/resume
+  job is now 9999-12-31 23:59:59 UTC (`253402300799000L`) instead of `Long.MAX_VALUE / 2`, so a Quartz JDBC job store with 13-digit time
+  columns can hold it. (2) The trailing space after the MySQL `updateCaseStatus` closing tag is back: with the added statements removed,
+  the mapper is byte-identical to `origin/master`. (3) README: difference 3 names the `config_repository` application name, server id and
+  file name and says which cron spelling `findAllExistingOpenCaseCronExp` returns is arbitrary on both databases; difference 10 limits
+  the post-2038 range to the created/updated columns (MySQL `TIMESTAMP`; the expiry, trigger, timeout and completion columns are
+  `DATETIME` there); the release note says the job is released after the transaction ends, so under a JDBC job store with JTA the
+  release is outside the transaction and a host that switches Spring's transaction synchronisation off gets the previous behaviour.
+  Re-run, each database reset first: normal build 28/62/1, 0 failures; MySQL `-Pdb-tests` 83 + 5 = 88, 0 failures (9 min 45 s);
+  Postgres `-Pdb-tests,postgres` 83 + 5 = 88, 0 failures (10 min 39 s); no `<<< FAILURE`/`ERROR` line. Both services stopped.
