@@ -724,3 +724,9 @@ None. It is the last entry of the loop.
 - 2026-12-14 (operon): IN PROGRESS — dispatched to a builder subagent (sonnet, high) on branch `modernise-operon-3-postgres-support`, cut from
   `master`. The seed and schema are copied from the unpushed local commit `9fa7b69`'s branch history as the plan says; that branch is kept
   until this plan is merged.
+- 2026-12-14 (operon): BUILD steps 1-2 done (commits `c3dfc68`, `d95eb0c` on `modernise-operon-3-postgres-support`). Step 1: Postgres schema,
+  drop script and seed copied from the old branch's `9fa7b69` with the plan's edits (collation `operon_ci` on the 7 columns, the 3 `*_key_ci`
+  indexes and the "keep UPDATED_DATE" rule removed). Step 2: `compose.yaml` seed mount, `scripts/operon-db.sh` help text. Checked on the
+  real Postgres 19 of `scripts/operon-db.sh reset`: 4 `config_repository` rows with the plan's lengths and hashes; drop script then schema
+  re-run cleanly. One correction to the plan: `DROP COLLATION IF EXISTS operon_ci;` goes after the `drop table` lines, not after
+  `DROP FUNCTION`, because the tables still use the collation until they are dropped (placed before the sequences).
