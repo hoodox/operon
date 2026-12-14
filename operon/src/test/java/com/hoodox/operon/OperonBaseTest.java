@@ -12,7 +12,10 @@ public class OperonBaseTest {
 	private WorkflowEngine workflowEngine;
 	
 	protected void initialise() throws Exception {
-		String[] configList = {"/META-INF/applicationContext.xml","/META-INF/operon-dataAccessContext-local.xml"};
+		// -Ppostgres sets operon.db=postgres; otherwise the MySQL wiring, as before
+		String dataAccess = "postgres".equals(System.getProperty("operon.db")) ? "/META-INF/operon-dataAccessContext-postgres.xml"
+				: "/META-INF/operon-dataAccessContext-local.xml";
+		String[] configList = {"/META-INF/applicationContext.xml", dataAccess};
 		ApplicationContext appCtx = new ClassPathXmlApplicationContext(configList);
 		Operon.getInstance().initialiseApplication("tailorit", appCtx);		
 		this.workflowEngine = Operon.getInstance().getWorkflowEngine("tailorit");
