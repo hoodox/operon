@@ -1543,7 +1543,7 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
   this plan tests on and keeps)
 
 ### Blocked by this plan (cannot start until this is done)
-- [PostgreSQL support](../261125-2112-convert-operon-from-mysql-to-postgres.md) (loop #3) — **blocked**: to be re-planned after this
+- [PostgreSQL support](261125-2112-convert-operon-from-mysql-to-postgres.md) (loop #3) — **blocked**: to be re-planned after this
   plan as *add PostgreSQL beside MySQL*, with per-database MyBatis statements (`databaseId`, see *Decisions*) on the mapper this
   plan creates.
 

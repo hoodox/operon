@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import javax.sql.DataSource;
@@ -43,8 +44,10 @@ import com.hoodox.operon.valueobjects.TokenVo;
  * Characterization test of the data access layer: it calls all 33 methods of {@link CaseDao} on the
  * <code>caseDao</code> bean of <code>META-INF/operon-dataAccessContext-local.xml</code>, the way the
  * engine fills its value objects, inside transactions of the real transaction manager, on the MySQL
- * database of <code>scripts/operon-mysql.sh</code> (profile <code>db-tests</code>). It pins what comes
- * back and what is stored today; none of it is a statement about what should happen.
+ * database of <code>scripts/operon-mysql.sh</code> (profile <code>db-tests</code>) or, with the profile
+ * <code>postgres</code> as well, on the PostgreSQL database of <code>scripts/operon-db.sh</code>. It pins
+ * what comes back and what is stored today; none of it is a statement about what should happen. Where
+ * the two databases give a different answer, each has its own expectation (see <code>POSTGRES</code>).
  * <p>
  * The test empties the <code>operon_*</code> tables before and after it runs: the start-up finders return
  * every matching row in the database, so the test needs a database without other rows. Ids are
@@ -53,6 +56,9 @@ import com.hoodox.operon.valueobjects.TokenVo;
  * The message text of a database error is not asserted: it is the data access library's own wording.
  */
 public class CaseDaoCharacterizationTest {
+
+	/** -Ppostgres sets operon.db=postgres: the PostgreSQL wiring and its expectations; otherwise MySQL, as before */
+	private static final boolean POSTGRES = "postgres".equals(System.getProperty("operon.db"));
 
 	private static final String CRON_A = "0 0 12 ? * MON-SUN";
 	private static final String CRON_B = "0 0/5 * ? * MON-SUN";
@@ -85,7 +91,8 @@ public class CaseDaoCharacterizationTest {
 
 	@BeforeClass
 	public void setUp() throws Exception {
-		context = new ClassPathXmlApplicationContext("META-INF/operon-dataAccessContext-local.xml");
+		context = new ClassPathXmlApplicationContext(
+				POSTGRES ? "META-INF/operon-dataAccessContext-postgres.xml" : "META-INF/operon-dataAccessContext-local.xml");
 		caseDao = (CaseDao) context.getBean("caseDao");
 		transactionManager = (PlatformTransactionManager) context.getBean("transactionManager");
 		dataSource = (DataSource) context.getBean("dataSource");
@@ -111,13 +118,18 @@ public class CaseDaoCharacterizationTest {
 		}
 	}
 
-	/** empties the tables of Operon; foreign keys are not checked meanwhile (a root case refers to itself) */
+	/**
+	 * empties the tables of Operon; on MySQL foreign keys are not checked meanwhile (a root case refers to itself);
+	 * PostgreSQL checks a delete at the end of the statement, so it needs no switch
+	 */
 	private void deleteAllRows() throws Exception {
 		Connection connection = dataSource.getConnection();
 		try {
 			Statement statement = connection.createStatement();
 			try {
-				statement.execute("SET FOREIGN_KEY_CHECKS = 0");
+				if (!POSTGRES) {
+					statement.execute("SET FOREIGN_KEY_CHECKS = 0");
+				}
 				try {
 					for (String table : new String[] { "operon_event_audit", "operon_token_enabled_task", "operon_token_place_ref",
 							"operon_time_trigger_scheduler", "operon_ttl_scheduler", "operon_token", "operon_task", "operon_case" }) {
@@ -125,7 +137,9 @@ public class CaseDaoCharacterizationTest {
 					}
 				} finally {
 					// the connection goes back to the pool: switch the check on again even when a delete failed
-					statement.execute("SET FOREIGN_KEY_CHECKS = 1");
+					if (!POSTGRES) {
+						statement.execute("SET FOREIGN_KEY_CHECKS = 1");
+					}
 				}
 			} finally {
 				statement.close();
@@ -165,10 +179,18 @@ public class CaseDaoCharacterizationTest {
 		}
 		Assert.assertEquals(token1.getTokenId(), Long.valueOf(tokenBase + 1));
 		Assert.assertEquals(token3.getTokenId(), Long.valueOf(tokenBase + 3));
-		Assert.assertEquals(sequence("operon_case_sequence"), caseBase + 10);
-		Assert.assertEquals(sequence("operon_task_sequence"), taskBase + 20);
-		Assert.assertEquals(sequence("operon_token_sequence"), tokenBase + 10);
-		Assert.assertEquals(sequence("operon_event_audit_sequence"), auditBase + 20);
+		if (POSTGRES) {
+			// a sequence gives out one id at a time
+			Assert.assertEquals(sequence("operon_case_sequence"), caseBase + 4);
+			Assert.assertEquals(sequence("operon_task_sequence"), taskBase + 13);
+			Assert.assertEquals(sequence("operon_token_sequence"), tokenBase + 3);
+			Assert.assertEquals(sequence("operon_event_audit_sequence"), auditBase + 12);
+		} else {
+			Assert.assertEquals(sequence("operon_case_sequence"), caseBase + 10);
+			Assert.assertEquals(sequence("operon_task_sequence"), taskBase + 20);
+			Assert.assertEquals(sequence("operon_token_sequence"), tokenBase + 10);
+			Assert.assertEquals(sequence("operon_event_audit_sequence"), auditBase + 20);
+		}
 
 		Assert.assertEquals(count("operon_case"), 4);
 		Assert.assertEquals(count("operon_task"), 13);
@@ -437,11 +459,11 @@ public class CaseDaoCharacterizationTest {
 		Assert.assertEquals(rows.size(), 13);
 		boolean[] startup = { false, true, false, true, true, false, true, true, true, false, true, false, true, true };
 		for (int i = 1; i <= 13; i++) {
-			Assert.assertEquals(rows.get(i - 1).get("START_AT_STARTUP"), startup[i] ? "1" : "0", "task " + i);
+			Assert.assertEquals(rows.get(i - 1).get("START_AT_STARTUP"), bool(startup[i]), "task " + i);
 		}
-		Assert.assertEquals(rows.get(4).get("NO_COMPLETION"), "0"); // task 5
-		Assert.assertEquals(rows.get(0).get("NO_COMPLETION"), "1");
-		Assert.assertEquals(rows.get(3).get("NO_TRIGGER"), "0"); // task 4
+		Assert.assertEquals(rows.get(4).get("NO_COMPLETION"), bool(false)); // task 5
+		Assert.assertEquals(rows.get(0).get("NO_COMPLETION"), bool(true));
+		Assert.assertEquals(rows.get(3).get("NO_TRIGGER"), bool(false)); // task 4
 
 		// the two inserts that send NULL for the date store the time of the statement
 		long[] enabledTaskDates = timestamps("select CREATED_DATE from operon_token_enabled_task");
@@ -491,12 +513,12 @@ public class CaseDaoCharacterizationTest {
 		Assert.assertEquals(audits.get(0).get("CASE_ID"), String.valueOf(r1.getCaseId()));
 		Assert.assertNull(audits.get(0).get("TASK_ID"));
 		Assert.assertEquals(audits.get(0).get("EVENT"), "new");
-		Assert.assertEquals(audits.get(0).get("SUCCESS_IND"), "1");
+		Assert.assertEquals(audits.get(0).get("SUCCESS_IND"), bool(true));
 		Assert.assertNull(audits.get(0).get("ERROR_CODE"));
 		Assert.assertEquals(audits.get(4).get("TASK_ID"), String.valueOf(tasks[1].getTaskId()));
 		Assert.assertEquals(audits.get(4).get("CASE_ID"), String.valueOf(r1.getCaseId()));
 		Assert.assertEquals(audits.get(4).get("FINAL_STATUS"), "in_progress");
-		Assert.assertEquals(audits.get(10).get("SUCCESS_IND"), "0"); // work item 7
+		Assert.assertEquals(audits.get(10).get("SUCCESS_IND"), bool(false)); // work item 7
 		Assert.assertEquals(audits.get(10).get("FINAL_STATUS"), "errored");
 		Assert.assertEquals(audits.get(10).get("ERROR_CODE"), "some_error");
 		Assert.assertEquals(audits.get(10).get("ERROR_DETAIL"), "something failed");
@@ -547,8 +569,13 @@ public class CaseDaoCharacterizationTest {
 			Assert.fail("expected a BadSqlGrammarException");
 		} catch (BadSqlGrammarException e) {
 			SQLException sql = rootSql(e);
-			Assert.assertEquals(sql.getErrorCode(), 1054); // Unknown column
-			Assert.assertEquals(sql.getSQLState(), "42S22");
+			if (POSTGRES) {
+				Assert.assertEquals(sql.getErrorCode(), 0);
+				Assert.assertEquals(sql.getSQLState(), "42703"); // undefined column
+			} else {
+				Assert.assertEquals(sql.getErrorCode(), 1054); // Unknown column
+				Assert.assertEquals(sql.getSQLState(), "42S22");
+			}
 		}
 	}
 
@@ -568,7 +595,11 @@ public class CaseDaoCharacterizationTest {
 		// work items due to start for timer cron A (task 6): stored text, other letter case, trailing space; not leading space
 		Assert.assertEquals(ids(caseDao.findAllWorkItemsDueToStartByCronExp(CRON_A)), taskIds(6));
 		Assert.assertEquals(ids(caseDao.findAllWorkItemsDueToStartByCronExp(CRON_A.toLowerCase())), taskIds(6));
-		Assert.assertEquals(ids(caseDao.findAllWorkItemsDueToStartByCronExp(CRON_A + " ")), taskIds(6));
+		if (POSTGRES) {
+			Assert.assertEquals(caseDao.findAllWorkItemsDueToStartByCronExp(CRON_A + " ").length, 0); // a trailing space counts
+		} else {
+			Assert.assertEquals(ids(caseDao.findAllWorkItemsDueToStartByCronExp(CRON_A + " ")), taskIds(6));
+		}
 		Assert.assertEquals(caseDao.findAllWorkItemsDueToStartByCronExp(" " + CRON_A).length, 0);
 		// the other cron texts have no work item that is due and open
 		Assert.assertEquals(caseDao.findAllWorkItemsDueToStartByCronExp(CRON_B).length, 0);
@@ -577,7 +608,11 @@ public class CaseDaoCharacterizationTest {
 		// cases due to expire for the case timer's cron B (root 1)
 		Assert.assertEquals(ids(caseDao.findAllCasesDueToExpireByCronExp(CRON_B)), Arrays.asList(r1.getCaseId()));
 		Assert.assertEquals(ids(caseDao.findAllCasesDueToExpireByCronExp(CRON_B.toLowerCase())), Arrays.asList(r1.getCaseId()));
-		Assert.assertEquals(ids(caseDao.findAllCasesDueToExpireByCronExp(CRON_B + " ")), Arrays.asList(r1.getCaseId()));
+		if (POSTGRES) {
+			Assert.assertEquals(caseDao.findAllCasesDueToExpireByCronExp(CRON_B + " ").length, 0); // a trailing space counts
+		} else {
+			Assert.assertEquals(ids(caseDao.findAllCasesDueToExpireByCronExp(CRON_B + " ")), Arrays.asList(r1.getCaseId()));
+		}
 		Assert.assertEquals(caseDao.findAllCasesDueToExpireByCronExp(" " + CRON_B).length, 0);
 		Assert.assertEquals(caseDao.findAllCasesDueToExpireByCronExp(CRON_A).length, 0);
 	}
@@ -625,7 +660,7 @@ public class CaseDaoCharacterizationTest {
 				public void run(TransactionStatus status) {
 					TimeToLiveSchedulerVo duplicate = new TimeToLiveSchedulerVo();
 					duplicate.setCaseId(r1.getCaseId());
-					duplicate.setSchedulerRef("S1 ");
+					duplicate.setSchedulerRef(POSTGRES ? "S1" : "S1 "); // PostgreSQL ignores letter case only
 					duplicate.setCronExp(CRON_B);
 					duplicate.setCreatedDate(written);
 					duplicate.setUpdatedDate(written);
@@ -633,7 +668,7 @@ public class CaseDaoCharacterizationTest {
 				}
 			});
 		} catch (DataIntegrityViolationException e) {
-			Assert.assertEquals(rootSql(e).getErrorCode(), 1062);
+			assertError(rootSql(e), 1062, "23505");
 			throw e;
 		}
 	}
@@ -648,7 +683,7 @@ public class CaseDaoCharacterizationTest {
 				}
 			});
 		} catch (DataIntegrityViolationException e) {
-			Assert.assertEquals(rootSql(e).getErrorCode(), 1048);
+			assertError(rootSql(e), 1048, "23502");
 			throw e;
 		}
 	}
@@ -664,7 +699,7 @@ public class CaseDaoCharacterizationTest {
 				}
 			});
 		} catch (DataIntegrityViolationException e) {
-			Assert.assertEquals(rootSql(e).getErrorCode(), 1406);
+			assertError(rootSql(e), 1406, "22001");
 			throw e;
 		}
 	}
@@ -679,7 +714,7 @@ public class CaseDaoCharacterizationTest {
 			}
 		});
 		List<Map<String, String>> rows = query("select RESOURCE_ID from operon_event_audit where EVENT_AUDIT_ID = " + audit.getEventAuditId());
-		Assert.assertEquals(rows.get(0).get("RESOURCE_ID"), "rü€?");
+		Assert.assertEquals(rows.get(0).get("RESOURCE_ID"), POSTGRES ? "rü€中" : "rü€?");
 	}
 
 	/** removeCase does nothing */
@@ -918,6 +953,20 @@ public class CaseDaoCharacterizationTest {
 		return ids;
 	}
 
+	/** a database error: MySQL's error number, or PostgreSQL's SQLSTATE */
+	private static void assertError(SQLException sql, int mysqlCode, String postgresState) {
+		if (POSTGRES) {
+			Assert.assertEquals(sql.getSQLState(), postgresState);
+		} else {
+			Assert.assertEquals(sql.getErrorCode(), mysqlCode);
+		}
+	}
+
+	/** how a boolean comes back from a plain query: 1 or 0 on MySQL (text and numbers), t or f on PostgreSQL */
+	private static String bool(boolean value) {
+		return POSTGRES ? (value ? "t" : "f") : (value ? "1" : "0");
+	}
+
 	private static SQLException rootSql(Throwable throwable) {
 		Throwable root = throwable;
 		while (root.getCause() != null) {
@@ -954,7 +1003,7 @@ public class CaseDaoCharacterizationTest {
 				while (resultSet.next()) {
 					Map<String, String> row = new LinkedHashMap<String, String>();
 					for (int i = 1; i <= meta.getColumnCount(); i++) {
-						row.put(meta.getColumnLabel(i), resultSet.getString(i));
+						row.put(meta.getColumnLabel(i).toUpperCase(Locale.ROOT), resultSet.getString(i)); // PostgreSQL gives lower-case labels
 					}
 					rows.add(row);
 				}
@@ -996,6 +1045,9 @@ public class CaseDaoCharacterizationTest {
 	}
 
 	private long sequence(String table) throws Exception {
-		return Long.parseLong(query("select id from " + table).get(0).get("id"));
+		// the last id given out (0 when none): the id table's value on MySQL, the sequence's position on PostgreSQL
+		String sql = POSTGRES ? "select case when is_called then last_value else last_value - 1 end as id from " + table
+				: "select id from " + table;
+		return Long.parseLong(query(sql).get(0).get("ID"));
 	}
 }

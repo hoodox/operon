@@ -14,6 +14,12 @@ they empty first, so reset it before a run:
     scripts/operon-mysql.sh reset
     ./mvnw -B -Pdb-tests -pl operon verify
 
+Operon also runs on PostgreSQL. `-Pdb-tests,postgres` runs the same database tests against the PostgreSQL database below (reset
+first, as it is emptied too):
+
+    scripts/operon-db.sh reset
+    ./mvnw -B -Pdb-tests,postgres -pl operon verify
+
 ## Local database (MySQL in Docker)
 Operon runs on MySQL 9.7 (LTS). You need Docker with Compose v2. From the repo root:
 
@@ -34,9 +40,9 @@ The schema loads only on first start, so run `scripts/operon-mysql.sh reset` aft
 ## Local database (PostgreSQL in Docker)
 You need Docker with Compose v2. From the repo root:
 
-    scripts/operon-db.sh up       # start; loads the schema on first start
+    scripts/operon-db.sh up       # start; loads the schema and the sample data on first start
     scripts/operon-db.sh down     # stop; keeps the data
-    scripts/operon-db.sh reset    # drop the data and start again with a fresh schema
+    scripts/operon-db.sh reset    # drop the data and start again with a fresh schema and the sample data
     scripts/operon-db.sh psql     # open psql on the database
 
 Connect with `jdbc:postgresql://localhost:15432/tailorit`, user and password `tailorituser` (throwaway values, for local
@@ -45,18 +51,13 @@ use only). To use another port, set `OPERON_DB_PORT`, for example `OPERON_DB_POR
 The schema loads only on first start, so run `scripts/operon-db.sh reset` after editing a script under
 `operon/src/resources/META-INF/db/postgres/`. `reset` deletes all data in this database.
 
-Until [Plan 3](todos/261125-2112-convert-operon-from-mysql-to-postgres.md) is done, the database tests still run against the
-MySQL database above, not this one. With JDK 25 (see Building), run `./mvnw -B clean install` once first (the next command builds
-only `operon` and takes the other modules from your local Maven repository), then:
+`-Pdb-tests` runs 88 tests on either database (the 62 of the normal build and 26 that use the database), and all of them pass. With JDK 25 (see Building),
+run `./mvnw -B clean install` once first (the next commands build only `operon` and take the other modules from your local Maven
+repository), then use the commands under Building for the database you want.
 
-    scripts/operon-mysql.sh reset
-    ./mvnw -B -Pdb-tests -pl operon verify
-
-`reset` starts the database. That run has 7 known failures, the baseline from before the upgrade, which Surefire reports as
-"Failures: 1, Errors: 6": the 5 `WorkflowEngineTest` tests (a `ClassCastException` from `TransitionType` to `PlaceType` while
-loading the sample net) and 2 tests that need no database, `OpnmlJaxHelperTest.testCleanupWoped_OR_Split_forOperon` (the
-failure) and `CaseTypeManagerTest.testLoadCaseTypeManager` (an error). The other tests pass. The normal build reports those 2
-as "Failures: 1, Errors: 1".
+A host that runs on PostgreSQL uses the files described in the *PostgreSQL* release note below and the scripts under
+`operon/src/resources/META-INF/db/postgres/`. The server needs ICU, which the standard builds and the official Docker image have:
+the schema creates a collation with it.
 
 ## Release notes
 
@@ -121,3 +122,49 @@ Also visible to a host:
   `org.glassfish.jaxb:jaxb-runtime` 4.0.9. `OpnmlJAXBHelper` and the generated classes use `jakarta.xml.bind` types.
 - The merge plugin (`maven-operon-woped-merge-plugin`) now requires Maven 3.10.2 and Java 25 (its `plugin.xml` said Maven 2.0 and
   Java 1.8).
+
+### PostgreSQL
+Operon now runs on PostgreSQL (tested on 19) as well as MySQL. MySQL hosts change nothing: the statements, the wiring and the
+schema for MySQL are as they were. The statements of `CaseMapper.xml` that differ on PostgreSQL are a second copy marked
+`databaseId="postgres"`; MyBatis uses it when the database is named `postgres`. Operon brings the PostgreSQL driver
+(`org.postgresql:postgresql` 42.7.15, scope `runtime`) as it brings MySQL's. To run a host on PostgreSQL, as in
+`operon/src/test/resources/META-INF/operon-dataAccessContext-postgres.xml` and `jdbc-postgres.properties`:
+- point the data source at the PostgreSQL database (`org.postgresql.Driver`, a `jdbc:postgresql:` URL);
+- give the `SqlSessionFactoryBean` a `databaseIdProvider`, an `org.apache.ibatis.mapping.VendorDatabaseIdProvider` whose
+  `properties` map `PostgreSQL` to `postgres`;
+- replace the four `MySQLMaxValueIncrementer` beans by `org.springframework.jdbc.support.incrementer.PostgresSequenceMaxValueIncrementer`
+  (same `incrementerName`s, now sequences; no `columnName`, `cacheSize` or `useNewConnection`);
+- create the tables with `operon/src/resources/META-INF/db/postgres/operon-postgres-schema.sql` (the four id sequences, the
+  case-insensitive collation and the date trigger included).
+
+One change is shared by both databases and has no visible effect on MySQL: the finish job of a retried work item, and the start
+jobs of timers of a resumed case, are now registered inside the transaction but start only after it has committed or rolled back
+(before, on PostgreSQL, such a job could start before the commit and fail with `DaoLockVersionException`). The job is registered
+with the scheduler inside the transaction and released after the commit or rollback (Spring's transaction synchronisation, a
+callback after the transaction ends). With a Quartz JDBC job store under JTA (`JobStoreCMT`) the release therefore happens outside
+the transaction, and a host that switches Spring's transaction synchronisation off gets the previous behaviour: the job is
+scheduled at once.
+
+What still differs on PostgreSQL:
+1. Ids after a restart: MySQL hands out ids in blocks of ten per JVM, so a restart skips up to nine; PostgreSQL hands out one at a
+   time. Neither reuses an id or gives back the ids of a rolled-back transaction.
+2. Text outside Latin-1: MySQL stores `?` for it (`rü€中` becomes `rü€?`); PostgreSQL stores it.
+3. Trailing spaces: in cron texts, scheduler names and the application name, server id and file name of a workflow file
+   (`config_repository`) PostgreSQL ignores letter case, as MySQL does, but a trailing space counts (`'s1 '` is not `'s1'`);
+   Operon trims cron texts, so this needs hand-made data. When two cron texts differ only in letter case,
+   `findAllExistingOpenCaseCronExp` returns one of the two spellings; which one, and the order of the rows, is arbitrary on both
+   databases (the query has no `order by`) and does not matter to the engine.
+4. Accents: MySQL treats `ü` as `y` and similar in those names; PostgreSQL does not.
+5. Database errors: the same Spring exception types; the SQL error carries PostgreSQL's SQLSTATE (`23505`) and error code `0`
+   instead of MySQL's number (`1062`), and the message text is PostgreSQL's.
+6. Stored flags: `START_AT_STARTUP` and `SUCCESS_IND` are `boolean` (`t`/`f`) instead of `'1'`/`'0'` and `1`/`0`; only SQL that
+   reads the tables directly sees it.
+7. Colliding transactions: PostgreSQL runs `READ COMMITTED`, MySQL `REPEATABLE READ`; when two jobs change the same case at the
+   same instant, which one wins can differ.
+8. A failed statement inside a transaction ends that transaction on PostgreSQL, not on MySQL; Operon never carries on after one,
+   but host code in an action that catches an SQL error and goes on would.
+9. Time zones: PostgreSQL stores instants (`timestamptz`); MySQL's `DATETIME` columns store the JVM's wall clock, so MySQL needs
+   the JVM and the server in the same time zone and PostgreSQL does not.
+10. Ranges: ids above 2,147,483,647 work on PostgreSQL only, and so do dates after January 2038 in the created and updated
+    timestamp columns (MySQL `TIMESTAMP`); the expiry, trigger, timeout and completion dates are `DATETIME` on MySQL and store
+    dates after 2038 there too.

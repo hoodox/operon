@@ -48,11 +48,24 @@
 		<include refid="selectCase_fragment"/>
 		where operon_case.PARENT_CASE_ID = #{value}
 	</select>
+	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
+	<select id="getSubCasesByParentId" databaseId="postgres" resultMap="CaseVoResult" parameterType="java.lang.Long">
+		<include refid="selectCase_fragment"/>
+		where operon_case.PARENT_CASE_ID = #{value}
+		order by operon_case.CASE_ID
+	</select>
 
 	<select id="getAllSubCasesFromRootId" resultMap="CaseVoResult" parameterType="java.lang.Long">
 		<include refid="selectCase_fragment"/>
 		where operon_case.PARENT_CASE_ID is not null
 				and operon_case.ROOT_CASE_ID = #{value}
+	</select>
+	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
+	<select id="getAllSubCasesFromRootId" databaseId="postgres" resultMap="CaseVoResult" parameterType="java.lang.Long">
+		<include refid="selectCase_fragment"/>
+		where operon_case.PARENT_CASE_ID is not null
+				and operon_case.ROOT_CASE_ID = #{value}
+		order by operon_case.CASE_ID
 	</select>
 	
 	<select id="findAllCasesDueToExpireByCronExp" resultMap="CaseVoResult" parameterType="java.lang.String">
@@ -64,6 +77,18 @@
 								and operon_case.EXPIRY_DATE is not null
 								and operon_case.EXPIRY_DATE &lt; now()
 								and operon_ttl_scheduler.CRON_EXP = #{value}				
+	</select>
+	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
+	<select id="findAllCasesDueToExpireByCronExp" databaseId="postgres" resultMap="CaseVoResult" parameterType="java.lang.String">
+		<include refid="selectCase_fragment"/>
+		inner join operon_ttl_scheduler
+			on operon_case.CASE_ID = operon_ttl_scheduler.CASE_ID
+		where operon_case.CASE_STATUS ='open'
+								and operon_case.PARENT_CASE_ID is null
+								and operon_case.EXPIRY_DATE is not null
+								and operon_case.EXPIRY_DATE &lt; date_trunc('second', statement_timestamp())
+								and operon_ttl_scheduler.CRON_EXP = #{value}
+		order by operon_case.CASE_ID
 	</select>
 			
 	<select id="howManySubcasesNotClosed" resultType="java.lang.Integer" parameterType="java.lang.Long">
@@ -86,6 +111,15 @@
 		WHERE operon_case.CASE_ID=#{caseId}
 			  AND LOCK_VERSION = #{currentLockVersion}
     </update> 
+	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
+	<update id="updateCaseStatus" databaseId="postgres" parameterType="java.util.Map"> 
+		UPDATE operon_case 
+			SET CASE_STATUS=#{caseStatus}, 
+				LOCK_VERSION=#{newLockVersion},
+				UPDATED_DATE=#{updatedDate}
+		WHERE operon_case.CASE_ID=#{caseId}
+			  AND LOCK_VERSION = #{currentLockVersion}
+    </update>
 
 	<select id="findAllExistingOpenCaseCronExp" resultType="java.lang.String">
 		(select operon_time_trigger_scheduler.CRON_EXP  
@@ -98,6 +132,31 @@
 					and operon_task.START_AT_STARTUP = 1
 					and operon_task.TRIGGER_TIME is not null			
 					and operon_task.TRIGGER_TIME &gt; CURRENT_TIMESTAMP
+					and assoc_case.CASE_STATUS = 'open'
+					and assoc_case.ROOT_CASE_ID 
+							in (select operon_case.CASE_ID 
+									from operon_case 
+									where operon_case.PARENT_CASE_ID is null
+										and operon_case.CASE_STATUS = 'open'))
+		union
+		(select operon_ttl_scheduler.CRON_EXP  
+		from operon_ttl_scheduler
+			INNER JOIN operon_case
+				ON operon_case.CASE_ID = operon_ttl_scheduler.CASE_ID
+		where operon_case.CASE_STATUS = 'open')		
+	</select>
+	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
+	<select id="findAllExistingOpenCaseCronExp" databaseId="postgres" resultType="java.lang.String">
+		(select operon_time_trigger_scheduler.CRON_EXP  
+		from operon_time_trigger_scheduler
+		INNER JOIN operon_task
+		ON operon_time_trigger_scheduler.TASK_ID = operon_task.TASK_ID
+				 INNER JOIN operon_case as assoc_case
+					ON operon_task.CASE_ID = assoc_case.CASE_ID
+				  where operon_task.TASK_STATUS = 'enabled'				 		
+					and operon_task.START_AT_STARTUP = true
+					and operon_task.TRIGGER_TIME is not null			
+					and operon_task.TRIGGER_TIME &gt; date_trunc('second', statement_timestamp())
 					and assoc_case.CASE_STATUS = 'open'
 					and assoc_case.ROOT_CASE_ID 
 							in (select operon_case.CASE_ID 
@@ -195,6 +254,15 @@
 				ON operon_token.TOKEN_ID = operon_token_enabled_task.TOKEN_ID  
 		where operon_token.TOKEN_STATUS = #{tokenStatus}
 				and operon_token_enabled_task.TASK_ID = #{taskId}		
+	</select>
+	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
+	<select id="findTokensThatEnabledTask" databaseId="postgres" resultMap="TokenVoResult" parameterType="java.util.Map">
+		<include refid="selectToken_fragment"/>
+			INNER JOIN operon_token_enabled_task
+				ON operon_token.TOKEN_ID = operon_token_enabled_task.TOKEN_ID  
+		where operon_token.TOKEN_STATUS = #{tokenStatus}
+				and operon_token_enabled_task.TASK_ID = #{taskId}
+		order by operon_token.TOKEN_ID
 	</select>
 	
 	
@@ -335,12 +403,35 @@
 		  where operon_token_enabled_task.TOKEN_ID =#{tokenId}
 				and operon_task.TASK_STATUS = #{taskStatus}				 		
 	</select>
+	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
+	<select id="findTasksBy_tokenId_taskStatus" databaseId="postgres" resultMap="TaskVoResult">
+		<include refid="selectTask_fragment"/>
+		 INNER JOIN operon_token_enabled_task
+			ON operon_token_enabled_task.TASK_ID = operon_task.TASK_ID
+		  where operon_token_enabled_task.TOKEN_ID =#{tokenId}
+				and operon_task.TASK_STATUS = #{taskStatus}
+		order by operon_task.TASK_ID
+	</select>
 
 	<select id="findTimeoutActivities" resultMap="TaskVoResult">
 		<include refid="selectTask_fragment"/>
 		  where operon_task.TASK_STATUS = 'in_progress'				 		
 			and operon_task.IN_PROGRESS_TIMEOUT_DATE is not null
 			and operon_task.IN_PROGRESS_TIMEOUT_DATE &lt; CURRENT_TIMESTAMP
+			and assoc_case.CASE_STATUS = 'open'
+			and assoc_case.ROOT_CASE_ID 
+					in (select operon_case.CASE_ID 
+							from operon_case 
+							where operon_case.PARENT_CASE_ID is null
+								and operon_case.CASE_STATUS = 'open')	
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
+	</select>
+	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
+	<select id="findTimeoutActivities" databaseId="postgres" resultMap="TaskVoResult">
+		<include refid="selectTask_fragment"/>
+		  where operon_task.TASK_STATUS = 'in_progress'				 		
+			and operon_task.IN_PROGRESS_TIMEOUT_DATE is not null
+			and operon_task.IN_PROGRESS_TIMEOUT_DATE &lt; date_trunc('second', statement_timestamp())
 			and assoc_case.CASE_STATUS = 'open'
 			and assoc_case.ROOT_CASE_ID 
 					in (select operon_case.CASE_ID 
@@ -374,11 +465,38 @@
 								and operon_case.CASE_STATUS = 'open')	
 		  order by assoc_case.CASE_ID, operon_task.TASK_ID
 	</select>
+	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
+	<select id="findActivitiesForStartup" databaseId="postgres" resultMap="TaskVoResult">
+		<include refid="selectTask_fragment"/>
+		  where operon_task.TASK_STATUS = 'in_progress'				 		
+			and operon_task.START_AT_STARTUP = true
+			and assoc_case.CASE_STATUS = 'open'
+			and assoc_case.ROOT_CASE_ID 
+					in (select operon_case.CASE_ID 
+							from operon_case 
+							where operon_case.PARENT_CASE_ID is null
+								and operon_case.CASE_STATUS = 'open')	
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
+	</select>
 
 	<select id="findAutoWorkItemsForStartup" resultMap="TaskVoResult">
 		<include refid="selectTask_fragment"/>
 		  where operon_task.TASK_STATUS = 'enabled'				 		
 			and operon_task.START_AT_STARTUP = 1
+			and operon_task.TRIGGER_TIME is null
+			and assoc_case.CASE_STATUS = 'open'
+			and assoc_case.ROOT_CASE_ID 
+					in (select operon_case.CASE_ID 
+							from operon_case 
+							where operon_case.PARENT_CASE_ID is null
+								and operon_case.CASE_STATUS = 'open')	
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
+	</select>
+	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
+	<select id="findAutoWorkItemsForStartup" databaseId="postgres" resultMap="TaskVoResult">
+		<include refid="selectTask_fragment"/>
+		  where operon_task.TASK_STATUS = 'enabled'				 		
+			and operon_task.START_AT_STARTUP = true
 			and operon_task.TRIGGER_TIME is null
 			and assoc_case.CASE_STATUS = 'open'
 			and assoc_case.ROOT_CASE_ID 
@@ -395,6 +513,21 @@
 			and operon_task.START_AT_STARTUP = 1
 			and operon_task.TRIGGER_TIME is not null			
 			and operon_task.TRIGGER_TIME &lt; CURRENT_TIMESTAMP
+			and assoc_case.CASE_STATUS = 'open'
+			and assoc_case.ROOT_CASE_ID 
+					in (select operon_case.CASE_ID 
+							from operon_case 
+							where operon_case.PARENT_CASE_ID is null
+								and operon_case.CASE_STATUS = 'open')	
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
+	</select>
+	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
+	<select id="findOverdueTimedWorkItemsForStartup" databaseId="postgres" resultMap="TaskVoResult">
+		<include refid="selectTask_fragment"/>
+		  where operon_task.TASK_STATUS = 'enabled'				 		
+			and operon_task.START_AT_STARTUP = true
+			and operon_task.TRIGGER_TIME is not null			
+			and operon_task.TRIGGER_TIME &lt; date_trunc('second', statement_timestamp())
 			and assoc_case.CASE_STATUS = 'open'
 			and assoc_case.ROOT_CASE_ID 
 					in (select operon_case.CASE_ID 
@@ -435,6 +568,38 @@
 															and operon_case.CASE_STATUS = 'open'))	
 		  order by assoc_case.CASE_ID, operon_task.TASK_ID
 	</select>
+	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
+	<select id="findNotOverdueExplicitTimedWorkItemsForStartup" databaseId="postgres" resultMap="TaskVoResult">
+		<include refid="selectTask_fragment"/>
+		  where operon_task.TASK_STATUS = 'enabled'				 		
+			and operon_task.START_AT_STARTUP = true
+			and operon_task.TRIGGER_TIME is not null			
+			and operon_task.TRIGGER_TIME > date_trunc('second', statement_timestamp())
+			and assoc_case.CASE_STATUS = 'open'
+			and assoc_case.ROOT_CASE_ID 
+					in (select operon_case.CASE_ID 
+							from operon_case 
+							where operon_case.PARENT_CASE_ID is null
+								and operon_case.CASE_STATUS = 'open')
+			and operon_task.TASK_ID 
+					not in ( select operon_time_trigger_scheduler.TASK_ID  
+									from operon_time_trigger_scheduler
+										INNER JOIN operon_task
+											ON operon_time_trigger_scheduler.TASK_ID = operon_task.TASK_ID
+		 								INNER JOIN operon_case as assoc_case
+											ON operon_task.CASE_ID = assoc_case.CASE_ID
+		  						where operon_task.TASK_STATUS = 'enabled'				 		
+												and operon_task.START_AT_STARTUP = true
+												and operon_task.TRIGGER_TIME is not null			
+												and operon_task.TRIGGER_TIME &gt; date_trunc('second', statement_timestamp())
+												and assoc_case.CASE_STATUS = 'open'
+												and assoc_case.ROOT_CASE_ID 
+													in (select operon_case.CASE_ID 
+															from operon_case 
+															where operon_case.PARENT_CASE_ID is null
+															and operon_case.CASE_STATUS = 'open'))	
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
+	</select>
 		
 	<select id="findAllWorkItemsDueToStartByCronExp" resultMap="TaskVoResult">
 		<include refid="selectTask_fragment"/>
@@ -449,6 +614,28 @@
 								and operon_task.TASK_STATUS = 'enabled'				 		
 								and operon_task.TRIGGER_TIME is not null			
 								and operon_task.TRIGGER_TIME &lt; CURRENT_TIMESTAMP
+								and assoc_case.CASE_STATUS = 'open'
+								and assoc_case.ROOT_CASE_ID 
+										in (select operon_case.CASE_ID 
+												from operon_case 
+												where operon_case.PARENT_CASE_ID is null
+													and operon_case.CASE_STATUS = 'open') )	
+		  order by assoc_case.CASE_ID, operon_task.TASK_ID
+	</select>
+	<!-- PostgreSQL: see the "PostgreSQL" notes in README.md -->
+	<select id="findAllWorkItemsDueToStartByCronExp" databaseId="postgres" resultMap="TaskVoResult">
+		<include refid="selectTask_fragment"/>
+			where operon_task.TASK_ID 
+						in (select operon_time_trigger_scheduler.TASK_ID
+								from operon_time_trigger_scheduler
+								inner join operon_task 
+									on operon_task.TASK_ID = operon_time_trigger_scheduler.TASK_ID
+								INNER JOIN operon_case as assoc_case
+									ON assoc_case.CASE_ID= operon_task.CASE_ID
+		  					where operon_time_trigger_scheduler.CRON_EXP = #{value} 
+								and operon_task.TASK_STATUS = 'enabled'				 		
+								and operon_task.TRIGGER_TIME is not null			
+								and operon_task.TRIGGER_TIME &lt; date_trunc('second', statement_timestamp())
 								and assoc_case.CASE_STATUS = 'open'
 								and assoc_case.ROOT_CASE_ID 
 										in (select operon_case.CASE_ID 

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  - Application context definition for Repositree's data access layer.
+	- Accessed by business layer objects defined in "applicationContext.xml"
+	- (see web.xml's "contextConfigLocation").
+	-
+	- This version of the data access layer works on a PostgreSQL database,
+	- using a local DataSource with DataSourceTransactionManager. It does not
+	- need any JTA support in the container: It will run as-is in plain Tomcat.
+	-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd
+                           http://www.springframework.org/schema/context https://www.springframework.org/schema/context/spring-context.xsd">
+
+	<!-- Configurer that replaces ${...} placeholders with values from properties files -->
+	<!-- (in this case, mail and JDBC related properties) -->
+	<context:property-placeholder location="classpath:/META-INF/mail.properties,classpath:/META-INF/jdbc-postgres.properties" local-override="true"/>
+
+	<!-- ========================= RESOURCE DEFINITIONS ========================= -->
+
+	<!-- Local HikariCP DataSource that refers to a combined database -->
+	<!-- (see dataAccessContext-jta.xml for an alternative) -->
+	<!-- The placeholders are resolved from jdbc.properties through -->
+	<!-- the PropertyPlaceholderConfigurer in applicationContext.xml -->
+	<bean id="dataSource" class="com.zaxxer.hikari.HikariDataSource" destroy-method="close">
+		<property name="driverClassName" value="${jdbc.driverClassName}"/>
+		<property name="jdbcUrl" value="${jdbc.url}"/>
+		<property name="username" value="${jdbc.username}"/>
+		<property name="password" value="${jdbc.password}"/>
+	</bean>
+
+	<!-- Transaction manager for a single JDBC DataSource -->
+	<!-- (see dataAccessContext-jta.xml for an alternative) -->
+	<bean id="transactionManager" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
+		<property name="dataSource" ref="dataSource"/>
+	</bean>
+
+	<!-- Operon SqlSessionFactory setup for the MyBatis Database Layer -->
+	<bean id="operonSqlSessionFactory" class="org.mybatis.spring.SqlSessionFactoryBean">
+		<property name="dataSource" ref="dataSource"/>
+		<property name="configLocation" value="classpath:com/hoodox/operon/persistence/mybatis/mybatis-config.xml"/>
+		<property name="mapperLocations" value="classpath:com/hoodox/operon/persistence/mybatis/CaseMapper.xml"/>
+		<!-- picks the statements marked databaseId="postgres" where the mapper has them -->
+		<property name="databaseIdProvider">
+			<bean class="org.apache.ibatis.mapping.VendorDatabaseIdProvider">
+				<property name="properties">
+					<props>
+						<prop key="PostgreSQL">postgres</prop>
+					</props>
+				</property>
+			</bean>
+		</property>
+	</bean>
+
+
+	<!-- ========================= DAO DEFINITIONS: MYBATIS IMPLEMENTATIONS ========================= -->
+	<bean id="sequenceDaoAware" abstract="true">
+		<property name="dataSource" ref="dataSource"/>
+	</bean>
+
+
+	<bean id="caseDao" class="com.hoodox.operon.persistence.mybatis.CaseMyBatisDao">
+		<property name="sqlSessionFactory" ref="operonSqlSessionFactory"/>
+		<property name="caseSequenceDao" ref="caseSequenceDao"/>
+		<property name="taskSequenceDao" ref="taskSequenceDao"/>
+		<property name="tokenSequenceDao" ref="tokenSequenceDao"/>
+		<property name="eventAuditSequenceDao" ref="eventAuditSequenceDao"/>
+	</bean>
+
+	<!-- Refers to the combined database here -->
+	<!-- (see dataAccessContext-jta.xml for an alternative) -->
+	<!-- sequences: one nextval per id, on the transaction's connection -->
+	<bean id="caseSequenceDao" class="org.springframework.jdbc.support.incrementer.PostgresSequenceMaxValueIncrementer" 
+		parent="sequenceDaoAware">
+		<property name="incrementerName" value="operon_case_sequence"/>
+	</bean>
+
+	<bean id="taskSequenceDao" class="org.springframework.jdbc.support.incrementer.PostgresSequenceMaxValueIncrementer" 
+		parent="sequenceDaoAware">
+		<property name="incrementerName" value="operon_task_sequence"/>
+	</bean>
+
+	<bean id="tokenSequenceDao" class="org.springframework.jdbc.support.incrementer.PostgresSequenceMaxValueIncrementer" 
+		parent="sequenceDaoAware">
+		<property name="incrementerName" value="operon_token_sequence"/>
+	</bean>
+
+	<bean id="eventAuditSequenceDao" class="org.springframework.jdbc.support.incrementer.PostgresSequenceMaxValueIncrementer" 
+		parent="sequenceDaoAware">
+		<property name="incrementerName" value="operon_event_audit_sequence"/>
+	</bean>
+		
+</beans>
