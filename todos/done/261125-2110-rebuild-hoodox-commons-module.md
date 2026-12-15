@@ -29,7 +29,7 @@ behaviour (Open question 1, answered 2026-11-26).
 Intended outcome: `git clone` + one `mvn -B clean install` at the repo root builds all modules; the `operon` tests run and give
 exactly the baseline result (7 of the 9 non-database TestNG tests pass, the same 2 fail the same way); the new `hoodox-commons`
 tests pass. The 5 database tests move to an opt-in Maven profile used by
-[the Postgres conversion plan](../261125-2112-convert-operon-from-mysql-to-postgres.md). The build gives the same result from any
+[the Postgres conversion plan](261125-2112-convert-operon-from-mysql-to-postgres.md). The build gives the same result from any
 clone folder and without reaching `www.w3.org`: the generated JAXB classes are always `Serializable`, as the repo's binding file
 declares and the WoPeD merge plugin needs (*Approach → Generated JAXB classes*, found 2026-11-26).
 
@@ -659,7 +659,7 @@ locking, extra tests), step 8 is what changes it.
 7. Docs
    - edit: `README.md` — "Building": JDK 21 or later, Maven 3.9+, `mvn -B clean install` at the root; `-Pdb-tests` needs the
      database from [Plan 2](261125-2111-docker-postgres-database-for-dev-and-test.md) and passes once
-     [Plan 3](../261125-2112-convert-operon-from-mysql-to-postgres.md) is done
+     [Plan 3](261125-2112-convert-operon-from-mysql-to-postgres.md) is done
 8. Re-review corrections (new, 2026-11-26; on top of `5fbec9d`; snippets in *Approach → Code changes added by the 2026-11-26
    re-review*)
    - edit: `opnmlJAXB/xsd/operonml_binding.xjb` — delete the `globalBindings` block (`:3-5`)
@@ -759,7 +759,7 @@ Expected:
 None.
 
 ### Blocked by this plan (cannot start until this is done)
-- [Convert Operon from MySQL to PostgreSQL](../261125-2112-convert-operon-from-mysql-to-postgres.md) — PLANNED;
+- [Convert Operon from MySQL to PostgreSQL](261125-2112-convert-operon-from-mysql-to-postgres.md) — PLANNED;
   **blocked** (needs a building repo and the `db-tests` profile)
 - [Upgrade Java, libraries and Maven to latest](261125-2113-upgrade-java-libraries-and-maven-to-latest.md) — APPROVED /
   RE-REVIEW DONE; **blocked** (upgrades start from this baseline; its step 5 carries over step 8's inline `globalBindings` and

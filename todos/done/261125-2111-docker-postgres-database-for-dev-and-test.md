@@ -13,7 +13,7 @@ The user decided that Operon moves from MySQL to **PostgreSQL, run in Docker for
 only the database: one `docker compose` service with a pinned Postgres major version, a named volume, a health check, and the
 repo's existing Postgres schema script loaded on first start, plus a small script and README section to start, stop and reset it.
 Switching the code, configuration and seed data to Postgres is
-[the conversion plan](../261125-2112-convert-operon-from-mysql-to-postgres.md), which uses this database to run the tests.
+[the conversion plan](261125-2112-convert-operon-from-mysql-to-postgres.md), which uses this database to run the tests.
 
 Docker 29.4.1 with Compose v2.40.3 is installed on the development machine. Port 5432 is already taken there by another
 Postgres (`ss -ltn` shows a listener on `0.0.0.0:5432`), so this database listens on **15432** by default.
@@ -109,7 +109,7 @@ Unknown or missing command: print the table above and exit 2. `set -euo pipefail
 
 - **In:** `compose.yaml`, `scripts/operon-db.sh`, a README section.
 - **Out:** any change to the schema script, the seed data, `jdbc.properties`, the Spring files or the pom (all
-  [Plan 3](../261125-2112-convert-operon-from-mysql-to-postgres.md)); a CI service; production databases.
+  [Plan 3](261125-2112-convert-operon-from-mysql-to-postgres.md)); a CI service; production databases.
 
 ## Implementation
 
@@ -195,7 +195,7 @@ Expected: the port override works; the last line puts it back on 15432.
 Checked on 2026-11-26 (throwaway `postgres:19` container, same mount and volume path): today's schema script loads without error,
 `\dt` lists the 13 tables above, and the image keeps its data in `/var/lib/postgresql/19/docker`, so the volume path above is
 right. If a later image does not load it, record the error in `## Status` and mark
-[Plan 3](../261125-2112-convert-operon-from-mysql-to-postgres.md) `/ NEEDS RE-REVIEW` (its schema rewrite then has a known input).
+[Plan 3](261125-2112-convert-operon-from-mysql-to-postgres.md) `/ NEEDS RE-REVIEW` (its schema rewrite then has a known input).
 
 ## Dependencies
 
@@ -203,7 +203,7 @@ right. If a later image does not load it, record the error in `## Status` and ma
 None.
 
 ### Blocked by this plan (cannot start until this is done)
-- [Convert Operon from MySQL to PostgreSQL](../261125-2112-convert-operon-from-mysql-to-postgres.md) — APPROVED; **unblocked**:
+- [Convert Operon from MySQL to PostgreSQL](261125-2112-convert-operon-from-mysql-to-postgres.md) — APPROVED; **unblocked**:
   this plan is DONE (its verification runs the test suite against this database)
 - [Upgrade Java, libraries and Maven to latest](261125-2113-upgrade-java-libraries-and-maven-to-latest.md) — APPROVED / RE-REVIEW DONE;
   **blocked** only through Plan 3 (its database characterization tests run against this database)

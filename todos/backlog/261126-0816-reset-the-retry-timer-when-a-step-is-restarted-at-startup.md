@@ -118,7 +118,7 @@ message steps are never selected (message steps also start and finish in one tra
 not selected either.
 
 `operon_task` — a step left running by a crash (**example**: no database exists yet; shown as Postgres prints it after
-[plan 261125-2112](../261125-2112-convert-operon-from-mysql-to-postgres.md), times in UTC):
+[plan 261125-2112](../done/261125-2112-convert-operon-from-mysql-to-postgres.md), times in UTC):
 
 ```
 SELECT task_id, case_id, task_status, in_progress_timeout_date, retry_count, lock_version
@@ -394,7 +394,7 @@ so the new restartASingleActivityAtStartup method gets its own transaction.
 ### Database tests and the Postgres plan
 
 The new database test is written **once** and is not rewritten by
-[Convert Operon from MySQL to PostgreSQL](../261125-2112-convert-operon-from-mysql-to-postgres.md) (an entry of the "Modernise Operon"
+[Convert Operon from MySQL to PostgreSQL](../done/261125-2112-convert-operon-from-mysql-to-postgres.md) (an entry of the "Modernise Operon"
 loop; this plan is standalone and outside that loop):
 
 - It drives the engine and the DAO only, plus three plain `SELECT ... WHERE task_id = ?` / `count(*)` reads through a
@@ -814,7 +814,7 @@ Start only when plans 261125-2110 and 261124-1715 are `DONE` (see Dependencies):
 - [Start the retry timer when the step starts](261124-1715-start-the-retry-timer-when-the-step-starts.md) (operon) — PLANNED, **on hold** (same user rule, 2026-11-26);
   **blocked** until DONE: this plan calls its `_startRetryTimer` helper, reuses its test net `RetryTimerNet.xml` and action
   `ControllableAutoAction`, and appends to its "operon (unreleased)" release-note entry. Both edit `WorkflowCoreEngineImpl.java`.
-- [Convert Operon from MySQL to PostgreSQL](../261125-2112-convert-operon-from-mysql-to-postgres.md) (operon, entry of the
+- [Convert Operon from MySQL to PostgreSQL](../done/261125-2112-convert-operon-from-mysql-to-postgres.md) (operon, entry of the
   "Modernise Operon" loop) — PLANNED; **proceed in parallel** for the code, with the caveat that the database test can only be
   run on a test database, and the only one being set up is its Docker Postgres; until one exists this plan cannot reach `DONE`.
   The test is written once and needs no change from 2112 (see Approach → *Database tests and the Postgres plan*). Plan 2112's own

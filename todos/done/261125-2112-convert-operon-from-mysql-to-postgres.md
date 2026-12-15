@@ -1,7 +1,7 @@
 # Plan: Add PostgreSQL support alongside MySQL
 
-**Status:** IN PROGRESS
-**Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
+**Status:** DONE
+**Loop:** [Modernise Operon](../261126-0754-modernise-operon-loop.md)
 
 ## Context
 
@@ -39,7 +39,7 @@ The Postgres schema as this plan leaves it, read from the catalog (`information_
 throwaway Postgres 19.0 loaded with the planned script (2026-12-13). Relationships are the 10 real foreign keys. The four ids
 come from sequences (`operon_case_sequence`, `operon_task_sequence`, `operon_token_sequence`, `operon_event_audit_sequence`),
 which have no columns and are not drawn. MySQL's tables are unchanged (their ERD is in
-[#0](done/261127-2341-upgrade-mysql-to-a-supported-version.md) → *Tables involved*).
+[#0](261127-2341-upgrade-mysql-to-a-supported-version.md) → *Tables involved*).
 
 ```mermaid
 erDiagram
@@ -697,11 +697,11 @@ Expected:
 
 ### Blocks this plan (must be done first)
 
-- [#1 rebuild hoodox-commons](done/261125-2110-rebuild-hoodox-commons-module.md) — **DONE**
-- [#2 Postgres in Docker](done/261125-2111-docker-postgres-database-for-dev-and-test.md) — **DONE**
-- [#0 MySQL 9.7](done/261127-2341-upgrade-mysql-to-a-supported-version.md) — **DONE**
-- [#4 libraries, MyBatis 3, Spring 7](done/261125-2113-upgrade-java-libraries-and-maven-to-latest.md) — **DONE**
-- [#5 WoPeD clean-up, engine tests pass](done/261213-1217-fix-the-woped-cleanup-for-xor-split-and-subnet-doors.md) — **DONE**
+- [#1 rebuild hoodox-commons](261125-2110-rebuild-hoodox-commons-module.md) — **DONE**
+- [#2 Postgres in Docker](261125-2111-docker-postgres-database-for-dev-and-test.md) — **DONE**
+- [#0 MySQL 9.7](261127-2341-upgrade-mysql-to-a-supported-version.md) — **DONE**
+- [#4 libraries, MyBatis 3, Spring 7](261125-2113-upgrade-java-libraries-and-maven-to-latest.md) — **DONE**
+- [#5 WoPeD clean-up, engine tests pass](261213-1217-fix-the-woped-cleanup-for-xor-split-and-subnet-doors.md) — **DONE**
 
 ### Blocked by this plan (cannot start until this is done)
 
@@ -761,3 +761,4 @@ None. It is the last entry of the loop.
   release is outside the transaction and a host that switches Spring's transaction synchronisation off gets the previous behaviour.
   Re-run, each database reset first: normal build 28/62/1, 0 failures; MySQL `-Pdb-tests` 83 + 5 = 88, 0 failures (9 min 45 s);
   Postgres `-Pdb-tests,postgres` 83 + 5 = 88, 0 failures (10 min 39 s); no `<<< FAILURE`/`ERROR` line. Both services stopped.
+- 2026-12-15 (operon): DONE — implemented (8 steps and the audit follow-ups), verified (fresh clone: normal build 28/62/1; 88 database tests on MySQL and 88 on PostgreSQL, 0 failures, identical per-test results), independently audited (all statements, ids, row order, dates, text and errors compared on both databases; the shared retry fix trialled on both; no violation), pull request raised: https://github.com/hoodox/operon/pull/7. Archived to `todos/done/`.

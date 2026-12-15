@@ -406,7 +406,7 @@ of the two Surefire runs (*Approach → What the proof showed*).
   (`3b4a43f`); **not blocking** (this plan is cut from it).
 
 ### Blocked by this plan (cannot start until this is done)
-- [#3 Add Postgres alongside MySQL](../261125-2112-convert-operon-from-mysql-to-postgres.md) — IN PROGRESS / RE-REVIEW DONE, to be
+- [#3 Add Postgres alongside MySQL](261125-2112-convert-operon-from-mysql-to-postgres.md) — IN PROGRESS / RE-REVIEW DONE, to be
   re-planned after #4; **blocked** (the user's order: fix the unit tests on MySQL first, Postgres last; #3's test baseline
   should be this plan's results).
 
