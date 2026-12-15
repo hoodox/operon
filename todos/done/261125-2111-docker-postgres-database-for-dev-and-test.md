@@ -1,7 +1,7 @@
 # Plan: A PostgreSQL database in Docker for development and the test suite
 
 **Status:** DONE
-**Loop:** [Modernise Operon](../261126-0754-modernise-operon-loop.md)
+**Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
 
 ## Context
 
@@ -213,7 +213,7 @@ None.
 - 2026-11-25 (operon): PLANNED — written by the owning team after reading the schema scripts, `jdbc.properties` and
   `operon-dataAccessContext-local.xml`; Postgres 19 GA and the `postgres:19` tag checked on 2026-11-25; no container started.
   Awaiting the user's approval.
-- 2026-11-26 (operon): PLANNED — joined the loop [Modernise Operon](../261126-0754-modernise-operon-loop.md), created at the user's request.
+- 2026-11-26 (operon): PLANNED — joined the loop [Modernise Operon](261126-0754-modernise-operon-loop.md), created at the user's request.
 - 2026-11-26 (operon): PLANNED — owning-team re-review under the user's rule "modernisation keeps every feature behaving as
   today": this plan adds only local tooling and changes no feature code; nothing removed. Dependency status tags of 2112 and
   2113 updated to `PLANNED / NEEDS RE-REVIEW`. No change to how this plan is implemented.

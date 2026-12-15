@@ -1,7 +1,7 @@
 # Plan: Rebuild the missing hoodox-commons library as a module in this repo and make a clean checkout build green
 
 **Status:** DONE
-**Loop:** [Modernise Operon](../261126-0754-modernise-operon-loop.md)
+**Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
 
 ## Context
 
@@ -775,7 +775,7 @@ None.
 - 2026-11-25 (operon): PLANNED — written by the owning team. Blockers measured on a scratch copy (OpenJDK 21.0.13, Maven 3.9.9,
   empty local repository); a throw-away prototype of the inferred contract compiled `operon` and the plugin unchanged, and with
   the two bug fixes the 9 non-database tests passed. No code in the repo changed. Awaiting the user's approval.
-- 2026-11-26 (operon): PLANNED — joined the loop [Modernise Operon](../261126-0754-modernise-operon-loop.md), created at the user's request.
+- 2026-11-26 (operon): PLANNED — joined the loop [Modernise Operon](261126-0754-modernise-operon-loop.md), created at the user's request.
 - 2026-11-26 (operon): PLANNED — the standalone plan
   [261126-0816](../backlog/261126-0816-reset-the-retry-timer-when-a-step-is-restarted-at-startup.md) waits on this one; added under
   *Blocked by this plan*. No change to this plan.
