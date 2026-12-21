@@ -1,7 +1,7 @@
 # Plan: Run Operon on a supported MySQL version (MySQL 9.7 LTS)
 
 **Status:** DONE
-**Loop:** [Modernise Operon](../261126-0754-modernise-operon-loop.md)
+**Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
 
 ## Context
 

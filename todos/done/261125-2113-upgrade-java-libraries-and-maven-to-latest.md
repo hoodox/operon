@@ -1,7 +1,7 @@
 # Plan: Upgrade Operon to OpenJDK 25 and the latest stable libraries, Maven plugins and Maven
 
 **Status:** DONE
-**Loop:** [Modernise Operon](../261126-0754-modernise-operon-loop.md)
+**Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
 **Review model:** opus, high
 
 ## Context
@@ -1552,7 +1552,7 @@ baseline); behaviour when transactions collide (not pursued, user's decision).
 - 2026-11-25 (operon): PLANNED — written by the owning team. Versions checked 2026-11-25 (Maven Central metadata, Adoptium API,
   Ubuntu apt, dlcdn.apache.org); target OpenJDK 25 via Ubuntu `openjdk-25-jdk`; MyBatis 3 per the user's choice; usages counted
   by `grep` over the repo. Nothing installed or changed. Awaiting the user's approval.
-- 2026-11-26 (operon): PLANNED — joined the loop [Modernise Operon](../261126-0754-modernise-operon-loop.md), created at the user's request.
+- 2026-11-26 (operon): PLANNED — joined the loop [Modernise Operon](261126-0754-modernise-operon-loop.md), created at the user's request.
 - 2026-11-26 (operon): PLANNED / NEEDS RE-REVIEW — at the user's request, the BeanShell choice is being reviewed. The plan calls `org.apache-extras.beanshell:bsh` 2.0b6 the newest BeanShell on Maven Central, but `io.github.beanshell:bsh` has a newer 3.0.0RC3 (Maven Central metadata, checked 2026-11-26).
 - 2026-11-26 (operon): PLANNED / RE-REVIEW DONE — BeanShell re-reviewed by the owning team (scope: the expression library only).
   Chosen: `io.github.beanshell:bsh` 2.1.1, the newest stable BeanShell on Maven Central (the earlier claim that 2.0b6 was the

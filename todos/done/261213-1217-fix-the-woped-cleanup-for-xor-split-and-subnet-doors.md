@@ -1,7 +1,7 @@
 # Plan: Fix the WoPeD clean-up for XOR splits and subnet doors
 
 **Status:** DONE
-**Loop:** [Modernise Operon](../261126-0754-modernise-operon-loop.md)
+**Loop:** [Modernise Operon](261126-0754-modernise-operon-loop.md)
 
 ## Context
 
